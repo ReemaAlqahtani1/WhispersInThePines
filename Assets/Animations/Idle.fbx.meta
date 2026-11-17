@@ -530,58 +530,58 @@ ModelImporter:
         length: 0
         modified: 0
     skeleton:
-    - name: Ch33_nonPBR(Clone)
+    - name: Detective(Clone)
       parentName: 
       position: {x: 0, y: 0, z: 0}
       rotation: {x: 0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Ch33_Shoes
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Ch33_Suit
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Ch33_Belt
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Ch33_Shirt
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Ch33_Tie
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Ch33_Pants
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Ch33_Body
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Ch33_Eyelashes
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Ch33_Hair
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: -0, y: 0, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig7:Hips
-      parentName: Ch33_nonPBR(Clone)
+      parentName: Detective(Clone)
       position: {x: 0.000026696947, y: 0.9997748, z: 0.0045475746}
       rotation: {x: -0.00000019442332, y: 0.00000793988, z: -0.00025134784, w: 1}
       scale: {x: 1, y: 1, z: 1}
