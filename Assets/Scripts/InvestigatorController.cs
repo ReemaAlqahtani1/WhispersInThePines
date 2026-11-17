@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,69 +7,109 @@ public class InvestigatorController : MonoBehaviour
     [Header("Movement")]
     [SerializeField] private float walkSpeed = 3f;
     [SerializeField] private float runSpeed = 6f;
+    [SerializeField] private float backwardSpeed = 1.5f;
     [SerializeField] private float gravity = -9.81f;
-    [SerializeField] private float rotationSpeed = 10f;
+
+    [Header("Turning")]
+    [SerializeField] private float turnSpeed = 75f;
+    [SerializeField] private float turnSmoothTime = 0.15f;
 
     [Header("Animation")]
     [SerializeField] private float animationDamping = 0.15f;
 
     private CharacterController controller;
     private Animator animator;
+
     private float verticalVelocity;
+    private float currentTurn;
+    private float turnVelocity;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
-        animator = GetComponent<Animator>();
+        animator = GetComponentInChildren<Animator>();
+
+        if (animator != null)
+            animator.applyRootMotion = false;
     }
 
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null) return;
 
-        Vector2 input = Vector2.zero;
+        float turnInput = 0f;
+        float moveInput = 0f;
+        bool running = false;
 
-        if (keyboard.wKey.isPressed) input.y += 1;
-        if (keyboard.sKey.isPressed) input.y -= 1;
-        if (keyboard.aKey.isPressed) input.x -= 1;
-        if (keyboard.dKey.isPressed) input.x += 1;
-
-        input = Vector2.ClampMagnitude(input, 1f);
-
-        bool running = keyboard.leftShiftKey.isPressed;
-        float speed = running ? runSpeed : walkSpeed;
-
-        Vector3 direction = new Vector3(input.x, 0f, input.y);
-
-        if (direction.sqrMagnitude > 0.01f)
+        if (keyboard != null)
         {
-            Quaternion targetRotation =
-                Quaternion.LookRotation(direction);
+            bool forward = keyboard.wKey.isPressed;
+            bool backward = keyboard.sKey.isPressed;
 
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation,
-                targetRotation,
-                rotationSpeed * Time.deltaTime
+            if (keyboard.aKey.isPressed) turnInput -= 1f;
+            if (keyboard.dKey.isPressed) turnInput += 1f;
+
+            if (forward || backward)
+            {
+                moveInput =
+                    (forward ? 1f : 0f) -
+                    (backward ? 1f : 0f);
+            }
+            else if (turnInput != 0f)
+            {
+                // A or D alone also makes the detective walk.
+                moveInput = 1f;
+            }
+
+            running =
+                keyboard.leftShiftKey.isPressed &&
+                moveInput > 0f;
+        }
+
+        bool moving = Mathf.Abs(moveInput) > 0.01f;
+
+        if (moving)
+        {
+            currentTurn = Mathf.SmoothDamp(
+                currentTurn,
+                turnInput,
+                ref turnVelocity,
+                Mathf.Max(0.01f, turnSmoothTime)
+            );
+
+            transform.Rotate(
+                0f,
+                currentTurn * turnSpeed * Time.deltaTime,
+                0f,
+                Space.World
             );
         }
+        else
+        {
+            currentTurn = 0f;
+            turnVelocity = 0f;
+        }
+
+        float speed = moveInput < 0f
+            ? backwardSpeed
+            : (running ? runSpeed : walkSpeed);
+
+        Vector3 velocity =
+            transform.forward * moveInput * speed;
 
         if (controller.isGrounded && verticalVelocity < 0f)
             verticalVelocity = -2f;
 
         verticalVelocity += gravity * Time.deltaTime;
-
-        Vector3 velocity = direction * speed;
         velocity.y = verticalVelocity;
 
         controller.Move(velocity * Time.deltaTime);
 
-        // Update Idle / Walking / Running animations
-        float animationSpeed =
-            input.sqrMagnitude > 0.01f ? speed : 0f;
-
         if (animator != null)
         {
+            float animationSpeed =
+                moving ? (running ? 6f : 3f) : 0f;
+
             animator.SetFloat(
                 "Speed",
                 animationSpeed,
@@ -78,7 +117,5 @@ public class InvestigatorController : MonoBehaviour
                 Time.deltaTime
             );
         }
-            Debug.Log("Grounded: " + controller.isGrounded);
-
     }
 }
