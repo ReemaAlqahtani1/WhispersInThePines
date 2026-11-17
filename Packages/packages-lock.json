@@ -1,5 +1,11 @@
 {
   "dependencies": {
+    "com.ruffygit.terrain-path-toolkit": {
+      "version": "file:C:/Users/Zaahh/Downloads/Unity-Terrain-Path-Toolkit-main/Unity-Terrain-Path-Toolkit-main",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {}
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 1,
