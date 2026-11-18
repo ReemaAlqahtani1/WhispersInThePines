@@ -1,183 +1,237 @@
-﻿using UnityEngine;
+﻿
+using UnityEngine;
 using System.Collections;
 
-public class MoveObjectController : MonoBehaviour 
+public class MoveObjectController : MonoBehaviour
 {
-	public float reachRange = 1.8f;			
+    public float reachRange = 3.5f;
 
-	private Animator anim;
-	private Camera fpsCam;
-	private GameObject player;
+    public AudioClip openDoorSound;
+    public AudioClip closeDoorSound;
 
-	private const string animBoolName = "isOpen_Obj_";
+    private Animator anim;
+    private Camera fpsCam;
+    private GameObject player;
+    private AudioSource audioSource;
 
-	private bool playerEntered;
-	private bool showInteractMsg;
-	private GUIStyle guiStyle;
-	private string msg;
+    private const string animBoolName = "isOpen_Obj_";
 
-	private int rayLayerMask; 
+    private bool playerEntered;
+    private bool showInteractMsg;
+    private GUIStyle guiStyle;
+    private string msg;
 
+    private int rayLayerMask;
 
-	void Start()
-	{
-		//Initialize moveDrawController if script is enabled.
-		player = GameObject.FindGameObjectWithTag("Player");
+    void Start()
+    {
+        // Find the player
+        player = GameObject.FindGameObjectWithTag("Player");
 
-		fpsCam = Camera.main;
-		if (fpsCam == null)	//a reference to Camera is required for rayasts
-		{
-			Debug.LogError("A camera tagged 'MainCamera' is missing.");
-		}
+        // Get the main camera
+        fpsCam = Camera.main;
 
-		//create AnimatorOverrideController to re-use animationController for sliding draws.
-		anim = GetComponent<Animator>(); 
-		anim.enabled = false;  //disable animation states by default.  
+        if (fpsCam == null)
+        {
+            Debug.LogError("A camera tagged 'MainCamera' is missing.");
+        }
 
-		//the layer used to mask raycast for interactable objects only
-		LayerMask iRayLM = LayerMask.NameToLayer("InteractRaycast");
-		rayLayerMask = 1 << iRayLM.value;  
+        // Get Animator
+        anim = GetComponent<Animator>();
 
-		//setup GUI style settings for user prompts
-		setupGui();
+        if (anim != null)
+        {
+            anim.enabled = false;
+        }
+        else
+        {
+            Debug.LogError("Animator component is missing!");
+        }
 
-	}
-		
-	void OnTriggerEnter(Collider other)
-	{		
-		if (other.gameObject == player)		//player has collided with trigger
-		{			
-			playerEntered = true;
+        // Get Audio Source
+        audioSource = GetComponent<AudioSource>();
 
-		}
-	}
+        if (audioSource == null)
+        {
+            Debug.LogError("AudioSource component is missing!");
+        }
 
-	void OnTriggerExit(Collider other)
-	{		
-		if (other.gameObject == player)		//player has exited trigger
-		{			
-			playerEntered = false;
-			//hide interact message as player may not have been looking at object when they left
-			showInteractMsg = false;		
-		}
-	}
+        // Layer used for interactable objects
+        int iRayLayer = LayerMask.NameToLayer("InteractRaycast");
 
+        if (iRayLayer != -1)
+        {
+            rayLayerMask = 1 << iRayLayer;
+        }
+        else
+        {
+            Debug.LogError("InteractRaycast layer does not exist!");
+        }
 
+        // Setup GUI
+        setupGui();
+    }
 
-	void Update()
-	{		
-		if (playerEntered)
-		{	
+    void OnTriggerEnter(Collider other)
+    {
+        if (other.gameObject == player)
+        {
+            playerEntered = true;
+        }
+    }
 
-			//center point of viewport in World space.
-			Vector3 rayOrigin = fpsCam.ViewportToWorldPoint(new Vector3(0.5f,0.5f,0f));
-			RaycastHit hit;
+    void OnTriggerExit(Collider other)
+    {
+        if (other.gameObject == player)
+        {
+            playerEntered = false;
+            showInteractMsg = false;
+        }
+    }
 
-			//if raycast hits a collider on the rayLayerMask
-			if (Physics.Raycast(rayOrigin,fpsCam.transform.forward, out hit,reachRange,rayLayerMask))
-			{
-				MoveableObject moveableObject = null;
-				//is the object of the collider player is looking at the same as me?
-				if (!isEqualToParent(hit.collider, out moveableObject))
-				{	//it's not so return;
-					return;
-				}
-					
-				if (moveableObject != null)		//hit object must have MoveableDraw script attached
-				{
-					showInteractMsg = true;
-					string animBoolNameNum = animBoolName + moveableObject.objectNumber.ToString();
+    void Update()
+    {
+        if (!playerEntered || fpsCam == null || anim == null)
+            return;
 
-					bool isOpen = anim.GetBool(animBoolNameNum);	//need current state for message.
-					msg = getGuiMsg(isOpen);
+        // Center of the camera viewport
+        Vector3 rayOrigin = fpsCam.ViewportToWorldPoint(
+            new Vector3(0.5f, 0.5f, 0f)
+        );
 
-					if (Input.GetKeyUp(KeyCode.E) || Input.GetButtonDown("Fire1"))
-					{
-						anim.enabled = true;
-						anim.SetBool(animBoolNameNum,!isOpen);
-						msg = getGuiMsg(!isOpen);
-					}
+        RaycastHit hit;
 
-				}
-			}
-			else
-			{
-				showInteractMsg = false;
-			}
-		}
+        if (Physics.Raycast(
+            rayOrigin,
+            fpsCam.transform.forward,
+            out hit,
+            reachRange,
+            rayLayerMask))
+        {
+            MoveableObject moveableObject = null;
 
-	}
+            if (!isEqualToParent(hit.collider, out moveableObject))
+            {
+                showInteractMsg = false;
+                return;
+            }
 
-	//is current gameObject equal to the gameObject of other.  check its parents
-	private bool isEqualToParent(Collider other, out MoveableObject draw)
-	{
-		draw = null;
-		bool rtnVal = false;
-		try
-		{
-			int maxWalk = 6;
-			draw = other.GetComponent<MoveableObject>();
+            if (moveableObject != null)
+            {
+                showInteractMsg = true;
 
-			GameObject currentGO = other.gameObject;
-			for(int i=0;i<maxWalk;i++)
-			{
-				if (currentGO.Equals(this.gameObject))
-				{
-					rtnVal = true;	
-					if (draw== null) draw = currentGO.GetComponentInParent<MoveableObject>();
-					break;			//exit loop early.
-				}
+                string animBoolNameNum =
+                    animBoolName + moveableObject.objectNumber.ToString();
 
-				//not equal to if reached this far in loop. move to parent if exists.
-				if (currentGO.transform.parent != null)		//is there a parent
-				{
-					currentGO = currentGO.transform.parent.gameObject;
-				}
-			}
-		} 
-		catch (System.Exception e)
-		{
-			Debug.Log(e.Message);
-		}
-			
-		return rtnVal;
+                bool isOpen = anim.GetBool(animBoolNameNum);
 
-	}
-		
+                msg = getGuiMsg(isOpen);
 
-	#region GUI Config
+                if (Input.GetKeyUp(KeyCode.E) ||
+                    Input.GetButtonDown("Fire1"))
+                {
+                    anim.enabled = true;
 
-	//configure the style of the GUI
-	private void setupGui()
-	{
-		guiStyle = new GUIStyle();
-		guiStyle.fontSize = 16;
-		guiStyle.fontStyle = FontStyle.Bold;
-		guiStyle.normal.textColor = Color.white;
-		msg = "Press E/Fire1 to Open";
-	}
+                    anim.SetBool(animBoolNameNum, !isOpen);
 
-	private string getGuiMsg(bool isOpen)
-	{
-		string rtnVal;
-		if (isOpen)
-		{
-			rtnVal = "Press E/Fire1 to Close";
-		}else
-		{
-			rtnVal = "Press E/Fire1 to Open";
-		}
+                    msg = getGuiMsg(!isOpen);
 
-		return rtnVal;
-	}
+                    // Play the correct door sound
+                    if (audioSource != null)
+                    {
+                        AudioClip selectedSound =
+                            isOpen ? closeDoorSound : openDoorSound;
 
-	void OnGUI()
-	{
-		if (showInteractMsg)  //show on-screen prompts to user for guide.
-		{
-			GUI.Label(new Rect (50,Screen.height - 50,200,50), msg,guiStyle);
-		}
-	}		
-	//End of GUI Config --------------
-	#endregion
+                        if (selectedSound != null)
+                        {
+                            audioSource.PlayOneShot(selectedSound);
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            showInteractMsg = false;
+        }
+    }
+
+    private bool isEqualToParent(
+        Collider other,
+        out MoveableObject draw)
+    {
+        draw = null;
+        bool rtnVal = false;
+
+        try
+        {
+            int maxWalk = 6;
+
+            draw = other.GetComponent<MoveableObject>();
+
+            GameObject currentGO = other.gameObject;
+
+            for (int i = 0; i < maxWalk; i++)
+            {
+                if (currentGO.Equals(this.gameObject))
+                {
+                    rtnVal = true;
+
+                    if (draw == null)
+                    {
+                        draw = currentGO.GetComponentInParent<MoveableObject>();
+                    }
+
+                    break;
+                }
+
+                if (currentGO.transform.parent != null)
+                {
+                    currentGO = currentGO.transform.parent.gameObject;
+                }
+            }
+        }
+        catch (System.Exception e)
+        {
+            Debug.Log(e.Message);
+        }
+
+        return rtnVal;
+    }
+
+    // GUI Configuration
+    private void setupGui()
+    {
+        guiStyle = new GUIStyle();
+
+        guiStyle.fontSize = 16;
+        guiStyle.fontStyle = FontStyle.Bold;
+        guiStyle.normal.textColor = Color.white;
+
+        msg = "Press E/Fire1 to Open";
+    }
+
+    private string getGuiMsg(bool isOpen)
+    {
+        if (isOpen)
+        {
+            return "Press E/Fire1 to Close";
+        }
+        else
+        {
+            return "Press E/Fire1 to Open";
+        }
+    }
+
+    void OnGUI()
+    {
+        if (showInteractMsg)
+        {
+            GUI.Label(
+                new Rect(50, Screen.height - 50, 200, 50),
+                msg,
+                guiStyle
+            );
+        }
+    }
 }
