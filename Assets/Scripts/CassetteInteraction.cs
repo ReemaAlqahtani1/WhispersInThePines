@@ -22,6 +22,9 @@ public class CassetteInteraction : MonoBehaviour
     [Header("Subtitles")]
     public SubtitleLine[] subtitles;
 
+    [Header("Checkpoint")]
+    public CabinExitCheckpoint checkpoint;
+
     private AudioSource audioSource;
     private GameObject player;
 
@@ -53,6 +56,9 @@ public class CassetteInteraction : MonoBehaviour
 
         if (audioSource != null && audioSource.clip == null)
             Debug.LogError("Cassette audio clip is missing!");
+
+        if (checkpoint == null)
+            Debug.LogError("Cabin Exit Checkpoint is not assigned!");
     }
 
     void Update()
@@ -72,7 +78,7 @@ public class CassetteInteraction : MonoBehaviour
             if (Keyboard.current != null &&
                 Keyboard.current.rKey.wasPressedThisFrame)
             {
-                transcriptOpen = false;
+                CloseTranscript();
             }
 
             return;
@@ -111,6 +117,27 @@ public class CassetteInteraction : MonoBehaviour
             Keyboard.current.rKey.wasPressedThisFrame)
         {
             transcriptOpen = true;
+        }
+    }
+
+    void CloseTranscript()
+    {
+        if (!transcriptOpen)
+            return;
+
+        transcriptOpen = false;
+
+        Debug.Log("E3 transcript closed.");
+
+        if (checkpoint != null)
+        {
+            checkpoint.ArmCheckpoint();
+        }
+        else
+        {
+            Debug.LogError(
+                "Cannot arm checkpoint: reference is missing!"
+            );
         }
     }
 
@@ -222,7 +249,7 @@ public class CassetteInteraction : MonoBehaviour
                 "Close"
             ))
             {
-                transcriptOpen = false;
+                CloseTranscript();
             }
 
             return;
