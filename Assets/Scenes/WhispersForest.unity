@@ -1328,6 +1328,72 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3c3850b8814c1469aabb213289aa94be, type: 3}
+--- !u!1 &139321232
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 139321235}
+  - component: {fileID: 139321234}
+  - component: {fileID: 139321233}
+  m_Layer: 0
+  m_Name: CabinExitCheckpoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &139321233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 139321232}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f46a278df663e64789a17d6bfc1ef6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CabinExitCheckpoint
+--- !u!65 &139321234
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 139321232}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 9.040459, y: 3.3906136, z: 5.100403}
+  m_Center: {x: 1.0589867, y: 1.1953068, z: 2.0502014}
+--- !u!4 &139321235
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 139321232}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 49.53, y: -23.22, z: 418.39}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &142790062 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -7233784480146127978, guid: eef6d48b110e74136b3b7fbaa713ed9f, type: 3}
@@ -6071,6 +6137,7 @@ MonoBehaviour:
       here.
     startTime: 19
     endTime: 25.76
+  checkpoint: {fileID: 139321233}
 --- !u!82 &783210220
 AudioSource:
   m_ObjectHideFlags: 0
@@ -9065,7 +9132,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: f159047ba085af544a7150b37aceaec2, type: 3}
       propertyPath: m_Name
-      value: TapeRecorder
+      value: TapeRecorder-Clue03
       objectReference: {fileID: 0}
     - target: {fileID: 8622698320700940685, guid: f159047ba085af544a7150b37aceaec2, type: 3}
       propertyPath: m_Layer
@@ -10377,7 +10444,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 175876, guid: 23d25b2e2d4364dd4b92c52ef40cd36e, type: 3}
       propertyPath: m_Name
-      value: PFB_Building_Full
+      value: Cabin_Abandoned
       objectReference: {fileID: 0}
     - target: {fileID: 451208, guid: 23d25b2e2d4364dd4b92c52ef40cd36e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -18471,3 +18538,4 @@ SceneRoots:
   - {fileID: 1361141341}
   - {fileID: 1149079356}
   - {fileID: 476708632}
+  - {fileID: 139321235}
