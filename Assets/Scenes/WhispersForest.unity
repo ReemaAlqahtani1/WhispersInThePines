@@ -5702,15 +5702,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 47.81
+      value: 44.3
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -23.37589
+      value: -12
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 421.65
+      value: 82
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
       propertyPath: m_LocalRotation.w
@@ -6063,13 +6063,13 @@ MonoBehaviour:
     endTime: 9
   - text: I can hear it outside the cabin...
     startTime: 9
-    endTime: 13
+    endTime: 12
   - text: Sometimes it sounds like footsteps, sometimes... like it's calling my name.
-    startTime: 13
-    endTime: 20
+    startTime: 12
+    endTime: 19
   - text: If you're listening to this, please... don't stay here. It knows you're
       here.
-    startTime: 20
+    startTime: 19
     endTime: 25.76
 --- !u!82 &783210220
 AudioSource:
