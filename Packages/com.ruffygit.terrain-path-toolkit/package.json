@@ -1,0 +1,19 @@
+{
+  "name": "com.ruffygit.terrain-path-toolkit",
+  "version": "0.1.0",
+  "displayName": "Terrain Path Toolkit",
+  "description": "Editable spline-based, terrain-conforming path authoring tools for Unity.",
+  "unity": "2022.3",
+  "keywords": [
+    "terrain",
+    "spline",
+    "road",
+    "path",
+    "editor",
+    "procedural"
+  ],
+  "author": {
+    "name": "Sabastian Lower"
+  },
+  "_fingerprint": "e7ee4b6b6172e2277d5e61d3b8048ea74fc8617e"
+}

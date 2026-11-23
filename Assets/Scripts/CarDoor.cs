@@ -17,6 +17,10 @@ public class CarDoor : MonoBehaviour
     public float openAngle = 65f;
     public float speed = 100f;
 
+    public bool IsOpen => isOpen;
+    public bool IsMoving => hinge != null && Mathf.Abs(currentAngle - (isOpen ? openAngle : 0f)) > 0.5f;
+    public bool IsFullyOpen => hinge != null && isOpen && !IsMoving;
+
     private Transform hinge;
     private bool isOpen;
     private float currentAngle;
