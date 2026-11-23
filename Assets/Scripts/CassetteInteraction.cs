@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System;
@@ -25,14 +24,18 @@ public class CassetteInteraction : MonoBehaviour
     [Header("Checkpoint")]
     public CabinExitCheckpoint checkpoint;
 
+    [Header("Enemy")]
+    [SerializeField] private EnemyAI enemy;
+
     private AudioSource audioSource;
     private GameObject player;
 
     private bool showMessage;
     private bool transcriptOpen;
     private bool hasListened;
-
     private bool stoppedManually;
+    private bool enemyStarted;
+
     private int playbackSession;
 
     private string transcript =
@@ -43,25 +46,167 @@ public class CassetteInteraction : MonoBehaviour
         "If you're listening to this, please... don't stay here.\n\n" +
         "It knows you're here.";
 
-    void Start()
+    // UI Textures
+    private Texture2D panelTexture;
+    private Texture2D borderTexture;
+    private Texture2D headerTexture;
+    private Texture2D dividerTexture;
+    private Texture2D buttonTexture;
+    private Texture2D buttonHoverTexture;
+    private Texture2D buttonActiveTexture;
+
+    // UI Styles
+    private GUIStyle titleStyle;
+    private GUIStyle textStyle;
+    private GUIStyle buttonStyle;
+    private GUIStyle promptStyle;
+    private GUIStyle subtitleStyle;
+
+    private bool uiInitialized;
+
+    // INITIALIZATION
+
+    private void Start()
     {
         audioSource = GetComponent<AudioSource>();
         player = GameObject.FindGameObjectWithTag("Player");
 
         if (audioSource == null)
-            Debug.LogError("AudioSource is missing!");
+            Debug.LogError("AudioSource is missing!", this);
 
         if (player == null)
-            Debug.LogError("Player with tag 'Player' is missing!");
+            Debug.LogError("Player with tag 'Player' is missing!", this);
 
         if (audioSource != null && audioSource.clip == null)
-            Debug.LogError("Cassette audio clip is missing!");
+            Debug.LogError("Cassette audio clip is missing!", this);
 
         if (checkpoint == null)
-            Debug.LogError("Cabin Exit Checkpoint is not assigned!");
+            Debug.LogError("Cabin Exit Checkpoint is not assigned!", this);
+
+        if (enemy == null)
+            Debug.LogError("Enemy reference is not assigned!", this);
     }
 
-    void Update()
+    // UI INITIALIZATION
+
+    private Texture2D MakeTexture(Color color)
+    {
+        Texture2D texture = new Texture2D(1, 1);
+        texture.SetPixel(0, 0, color);
+        texture.Apply();
+
+        return texture;
+    }
+
+    private void InitializeTranscriptUI()
+    {
+        if (uiInitialized)
+            return;
+
+        // Textures
+        borderTexture = MakeTexture(
+            new Color(0.40f, 0.30f, 0.20f, 1f)
+        );
+
+        panelTexture = MakeTexture(
+            new Color(0.07f, 0.06f, 0.05f, 0.96f)
+        );
+
+        headerTexture = MakeTexture(
+            new Color(0.22f, 0.17f, 0.12f, 1f)
+        );
+
+        dividerTexture = MakeTexture(
+            new Color(0.48f, 0.36f, 0.23f, 1f)
+        );
+
+        buttonTexture = MakeTexture(
+            new Color(0.25f, 0.19f, 0.13f, 1f)
+        );
+
+        buttonHoverTexture = MakeTexture(
+            new Color(0.42f, 0.30f, 0.19f, 1f)
+        );
+
+        buttonActiveTexture = MakeTexture(
+            new Color(0.15f, 0.11f, 0.08f, 1f)
+        );
+
+        // Title Style
+        titleStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 25,
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter
+        };
+
+        titleStyle.normal.textColor =
+            new Color(0.94f, 0.89f, 0.80f);
+
+        // Transcript Text Style
+        textStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 18,
+            fontStyle = FontStyle.Normal,
+            alignment = TextAnchor.UpperLeft,
+            wordWrap = true,
+            padding = new RectOffset(5, 5, 5, 5)
+        };
+
+        textStyle.normal.textColor =
+            new Color(0.91f, 0.88f, 0.82f);
+
+        // Button Style
+        buttonStyle = new GUIStyle(GUI.skin.button)
+        {
+            fontSize = 17,
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter
+        };
+
+        buttonStyle.normal.textColor =
+            new Color(0.94f, 0.89f, 0.80f);
+
+        buttonStyle.hover.textColor = Color.white;
+
+        buttonStyle.normal.background = buttonTexture;
+        buttonStyle.hover.background = buttonHoverTexture;
+        buttonStyle.active.background = buttonActiveTexture;
+
+        // Interaction Prompt Style
+        promptStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 20,
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter,
+            wordWrap = true
+        };
+
+        promptStyle.normal.textColor =
+            new Color(0.94f, 0.89f, 0.80f);
+
+        // Subtitle Style
+        subtitleStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 19,
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter,
+            wordWrap = true,
+            clipping = TextClipping.Clip,
+            padding = new RectOffset(12, 12, 6, 6)
+        };
+
+        subtitleStyle.normal.textColor =
+            new Color(0.91f, 0.88f, 0.82f);
+
+        uiInitialized = true;
+
+        Debug.Log("Cassette UI initialized successfully.");
+    }
+
+    // UPDATE
+
+    private void Update()
     {
         if (player == null || audioSource == null)
             return;
@@ -73,6 +218,7 @@ public class CassetteInteraction : MonoBehaviour
 
         showMessage = distance <= reachRange;
 
+        // Transcript Controls
         if (transcriptOpen)
         {
             if (Keyboard.current != null &&
@@ -87,7 +233,7 @@ public class CassetteInteraction : MonoBehaviour
         if (!showMessage || Keyboard.current == null)
             return;
 
-        // Play or stop cassette
+        // Play or Stop Cassette
         if (Keyboard.current.eKey.wasPressedThisFrame)
         {
             if (audioSource.isPlaying)
@@ -104,6 +250,13 @@ public class CassetteInteraction : MonoBehaviour
                 audioSource.time = 0f;
                 audioSource.Play();
 
+                // Activate Enemy Only on First Playback
+                if (!enemyStarted && enemy != null)
+                {
+                    enemy.ActivateFromCassette();
+                    enemyStarted = true;
+                }
+
                 playbackSession++;
 
                 StartCoroutine(
@@ -112,7 +265,7 @@ public class CassetteInteraction : MonoBehaviour
             }
         }
 
-        // Open transcript only after listening to the full recording
+        // Open Transcript After Full Recording
         if (hasListened &&
             Keyboard.current.rKey.wasPressedThisFrame)
         {
@@ -120,7 +273,9 @@ public class CassetteInteraction : MonoBehaviour
         }
     }
 
-    void CloseTranscript()
+    // CHECKPOINT
+
+    private void CloseTranscript()
     {
         if (!transcriptOpen)
             return;
@@ -136,12 +291,15 @@ public class CassetteInteraction : MonoBehaviour
         else
         {
             Debug.LogError(
-                "Cannot arm checkpoint: reference is missing!"
+                "Cannot arm checkpoint: reference is missing!",
+                this
             );
         }
     }
 
-    IEnumerator CheckPlaybackCompletion(int session)
+    // AUDIO COMPLETION
+
+    private IEnumerator CheckPlaybackCompletion(int session)
     {
         while (audioSource != null &&
                audioSource.isPlaying &&
@@ -155,110 +313,167 @@ public class CassetteInteraction : MonoBehaviour
             audioSource != null)
         {
             hasListened = true;
+
+            Debug.Log("Cassette playback completed.");
         }
     }
 
-    string GetCurrentSubtitle()
+    // SUBTITLES
+
+    private string GetCurrentSubtitle()
     {
-        if (!audioSource.isPlaying || subtitles == null)
-            return "";
+        if (audioSource == null ||
+            !audioSource.isPlaying ||
+            subtitles == null)
+        {
+            return string.Empty;
+        }
 
         float time = audioSource.time;
 
         foreach (SubtitleLine line in subtitles)
         {
-            if (time >= line.startTime &&
+            if (line != null &&
+                time >= line.startTime &&
                 time < line.endTime)
             {
                 return line.text;
             }
         }
 
-        return "";
+        return string.Empty;
     }
 
-    void OnGUI()
-    {
-        GUIStyle style = new GUIStyle();
-        style.fontSize = 20;
-        style.fontStyle = FontStyle.Bold;
-        style.normal.textColor = Color.white;
-        style.alignment = TextAnchor.MiddleCenter;
-        style.wordWrap = true;
+    // TRANSCRIPT PANEL
 
-        // Transcript window
+    private void DrawTranscriptPanel(
+        float x,
+        float y,
+        float width,
+        float height)
+    {
+        GUI.color = Color.white;
+
+        // Outer Border
+        GUI.DrawTexture(
+            new Rect(x, y, width, height),
+            borderTexture
+        );
+
+        // Inner Background
+        GUI.DrawTexture(
+            new Rect(
+                x + 2,
+                y + 2,
+                width - 4,
+                height - 4
+            ),
+            panelTexture
+        );
+
+        // Header
+        GUI.DrawTexture(
+            new Rect(
+                x + 3,
+                y + 3,
+                width - 6,
+                42
+            ),
+            headerTexture
+        );
+
+        // Divider
+        GUI.DrawTexture(
+            new Rect(
+                x + 20,
+                y + 48,
+                width - 40,
+                2
+            ),
+            dividerTexture
+        );
+    }
+
+    // ON GUI
+
+    private void OnGUI()
+    {
+        // Initialize UI inside OnGUI
+        if (!uiInitialized)
+        {
+            InitializeTranscriptUI();
+        }
+
+        GUI.color = Color.white;
+
+        // Transcript Window
         if (transcriptOpen)
         {
-            float panelWidth = Screen.width * 0.65f;
-            float panelHeight = Screen.height * 0.65f;
+            float panelWidth = Screen.width * 0.68f;
+            float panelHeight = Screen.height * 0.68f;
 
-            float panelX = (Screen.width - panelWidth) / 2;
-            float panelY = (Screen.height - panelHeight) / 2;
+            float panelX =
+                (Screen.width - panelWidth) / 2f;
 
-            GUI.color = new Color(0, 0, 0, 0.92f);
+            float panelY =
+                (Screen.height - panelHeight) / 2f;
 
-            GUI.Box(
-                new Rect(
-                    panelX,
-                    panelY,
-                    panelWidth,
-                    panelHeight
-                ),
-                ""
+            DrawTranscriptPanel(
+                panelX,
+                panelY,
+                panelWidth,
+                panelHeight
             );
 
-            GUI.color = Color.white;
-
-            GUIStyle titleStyle = new GUIStyle(style);
-            titleStyle.fontSize = 26;
-
+            // Title
             GUI.Label(
                 new Rect(
                     panelX + 20,
-                    panelY + 15,
+                    panelY + 7,
                     panelWidth - 40,
-                    45
+                    38
                 ),
                 "RECORDED MESSAGE - E3",
                 titleStyle
             );
 
-            GUIStyle textStyle = new GUIStyle(style);
-            textStyle.fontSize = 19;
-            textStyle.fontStyle = FontStyle.Normal;
-            textStyle.alignment = TextAnchor.UpperLeft;
-
+            // Transcript Text
             GUI.Label(
                 new Rect(
-                    panelX + 35,
-                    panelY + 75,
-                    panelWidth - 70,
+                    panelX + 28,
+                    panelY + 65,
+                    panelWidth - 56,
                     panelHeight - 145
                 ),
                 transcript,
                 textStyle
             );
 
+            // Close Button
             if (GUI.Button(
                 new Rect(
-                    panelX + panelWidth / 2 - 60,
+                    panelX + panelWidth / 2f - 65,
                     panelY + panelHeight - 55,
-                    120,
+                    130,
                     35
                 ),
-                "Close"
+                "CLOSE",
+                buttonStyle
             ))
             {
                 CloseTranscript();
             }
 
+            GUI.color = Color.white;
+
             return;
         }
 
-        // Interaction prompts
+        // Interaction Prompts
         if (showMessage)
         {
-            string message = audioSource.isPlaying
+            string message = audioSource != null &&
+                             audioSource.isPlaying
                 ? "Press E to Stop"
                 : "Press E to Play Cassette";
 
@@ -270,7 +485,7 @@ public class CassetteInteraction : MonoBehaviour
                     35
                 ),
                 message,
-                style
+                promptStyle
             );
 
             if (hasListened)
@@ -283,40 +498,85 @@ public class CassetteInteraction : MonoBehaviour
                         30
                     ),
                     "Press R to Read Transcript",
-                    style
+                    promptStyle
                 );
             }
         }
 
-        // Subtitles
+        // Subtitles - Matching Transcript UI Style
         string currentSubtitle = GetCurrentSubtitle();
 
         if (!string.IsNullOrEmpty(currentSubtitle))
         {
-            GUI.color = new Color(0, 0, 0, 0.8f);
+            float boxWidth = Screen.width * 0.76f;
+            float boxHeight = 85f;
 
-            GUI.Box(
-                new Rect(
-                    Screen.width * 0.12f,
-                    Screen.height - 90,
-                    Screen.width * 0.76f,
-                    75
-                ),
-                ""
-            );
+            float boxX = (Screen.width - boxWidth) / 2f;
+            float boxY = Screen.height - 115f;
 
+            // Outer Border
             GUI.color = Color.white;
 
+            GUI.DrawTexture(
+                new Rect(
+                    boxX,
+                    boxY,
+                    boxWidth,
+                    boxHeight
+                ),
+                borderTexture
+            );
+
+            // Inner Background
+            GUI.DrawTexture(
+                new Rect(
+                    boxX + 2,
+                    boxY + 2,
+                    boxWidth - 4,
+                    boxHeight - 4
+                ),
+                panelTexture
+            );
+
+            // Subtitle Text
             GUI.Label(
                 new Rect(
-                    Screen.width * 0.14f,
-                    Screen.height - 85,
-                    Screen.width * 0.72f,
-                    65
+                    boxX + 12,
+                    boxY + 8,
+                    boxWidth - 24,
+                    boxHeight - 16
                 ),
                 currentSubtitle,
-                style
+                subtitleStyle
             );
         }
+
+        GUI.color = Color.white;
+    }
+
+    // CLEANUP
+
+    private void OnDestroy()
+    {
+        if (panelTexture != null)
+            Destroy(panelTexture);
+
+        if (borderTexture != null)
+            Destroy(borderTexture);
+
+        if (headerTexture != null)
+            Destroy(headerTexture);
+
+        if (dividerTexture != null)
+            Destroy(dividerTexture);
+
+        if (buttonTexture != null)
+            Destroy(buttonTexture);
+
+        if (buttonHoverTexture != null)
+            Destroy(buttonHoverTexture);
+
+        if (buttonActiveTexture != null)
+            Destroy(buttonActiveTexture);
     }
 }
