@@ -150,3 +150,6 @@ MonoBehaviour:
   - {fileID: 3720658061514030335}
   openAngle: 65
   speed: 100
+  openDoorSound: {fileID: 8300000, guid: bad46fe43cc54199915b96268ba1516b, type: 3}
+  closeDoorSound: {fileID: 8300000, guid: 81e0d7839f5d46018a6b4498c217b062, type: 3}
+  doorVolume: 0.8
