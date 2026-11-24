@@ -1,4 +1,4 @@
-﻿
+
 using UnityEngine;
 using System.Collections;
 
@@ -53,7 +53,13 @@ public class MoveObjectController : MonoBehaviour
 
         if (audioSource == null)
         {
-            Debug.LogError("AudioSource component is missing!");
+            // Older cabin prefabs may not contain an audio source.
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.loop = false;
+            audioSource.spatialBlend = 1f;
+            audioSource.minDistance = 1f;
+            audioSource.maxDistance = 12f;
         }
 
         // Layer used for interactable objects

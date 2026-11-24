@@ -17,6 +17,16 @@ public class CarDoor : MonoBehaviour
     public float openAngle = 65f;
     public float speed = 100f;
 
+    public bool IsOpen => isOpen;
+    public bool IsMoving => hinge != null && Mathf.Abs(currentAngle - (isOpen ? openAngle : 0f)) > 0.5f;
+    public bool IsFullyOpen => hinge != null && isOpen && !IsMoving;
+
+    [Header("Door audio")]
+    public AudioClip openDoorSound;
+    public AudioClip closeDoorSound;
+    [Range(0f, 1f)] public float doorVolume = 0.8f;
+    private AudioSource doorAudio;
+
     private Transform hinge;
     private bool isOpen;
     private float currentAngle;
@@ -39,6 +49,14 @@ public class CarDoor : MonoBehaviour
         hinge.SetParent(transform, false);
         hinge.position = hingePoint.position;
         hinge.localRotation = Quaternion.identity;
+        doorAudio = hinge.gameObject.AddComponent<AudioSource>();
+        doorAudio.playOnAwake = false;
+        doorAudio.loop = false;
+        doorAudio.spatialBlend = 1f;
+        doorAudio.rolloffMode = AudioRolloffMode.Logarithmic;
+        doorAudio.minDistance = 1.5f;
+        doorAudio.maxDistance = 15f;
+        doorAudio.dopplerLevel = 0f;
 
         // Keep each part in its original position when parenting.
         AttachPart(outerDoor);
@@ -93,10 +111,16 @@ public class CarDoor : MonoBehaviour
 
     public void ToggleDoor()
     {
-        if (hinge == null)
+        if (hinge == null || IsMoving)
             return;
 
         isOpen = !isOpen;
+        AudioClip clip = isOpen ? openDoorSound : closeDoorSound;
+        if (doorAudio != null && clip != null)
+        {
+            doorAudio.Stop();
+            doorAudio.PlayOneShot(clip, doorVolume);
+        }
     }
 
     [ContextMenu("Toggle Door")]

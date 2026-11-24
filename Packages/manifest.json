@@ -1,6 +1,5 @@
 {
   "dependencies": {
-    "com.ruffygit.terrain-path-toolkit": "file:C:/Users/Zaahh/Downloads/Unity-Terrain-Path-Toolkit-main/Unity-Terrain-Path-Toolkit-main",
     "com.unity.ai.assistant": "2.21.0-pre.2",
     "com.unity.ai.inference": "2.6.1",
     "com.unity.ai.navigation": "2.0.16",
