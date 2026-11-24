@@ -12,6 +12,14 @@ public class CarClueInteraction : MonoBehaviour
     [SerializeField] private float phoneReach = 2.5f;
     [SerializeField] private Vector3 heldPosition = new Vector3(0.03f, 0.07f, 0.02f);
     [SerializeField] private Vector3 heldRotation = new Vector3(0f, 0f, 90f);
+    [Header("Phone visibility and inspection")]
+    [SerializeField] private Vector3 inspectionRotation = new Vector3(0f, 180f, 0f);
+    private AudioSource notification;
+    private AudioClip notificationClip;
+    private bool notified;
+    private bool inspecting;
+    private bool restoreMovement;
+    private bool movementLocked;
     public UnityEvent onPhoneCollected = new UnityEvent();
     public bool PhoneCollected { get; private set; }
 
@@ -41,6 +49,34 @@ public class CarClueInteraction : MonoBehaviour
             return;
         }
         AddCarCollision();
+        PreparePhone();
+    }
+
+    private void PreparePhone()
+    {
+        // Preserve the position and material authored in the scene.
+        GameObject audioObject = new GameObject("Phone notification");
+        audioObject.transform.SetParent(phone, false);
+        notification = audioObject.AddComponent<AudioSource>();
+        notification.playOnAwake = false;
+        notification.spatialBlend = 1f;
+        notification.rolloffMode = AudioRolloffMode.Linear;
+        notification.minDistance = 1f;
+        notification.maxDistance = 6f;
+        notification.volume = 0.25f;
+        // A short original two-tone notification, requiring no external audio asset.
+        const int sampleRate = 22050;
+        float[] samples = new float[sampleRate / 2];
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float time = i / (float)sampleRate;
+            float beat = time < 0.25f ? time : time - 0.25f;
+            float envelope = Mathf.Sin(Mathf.PI * Mathf.Clamp01(beat / 0.2f));
+            samples[i] = beat < 0.2f ? Mathf.Sin(2f * Mathf.PI * (time < 0.25f ? 740f : 980f) * time) * envelope * 0.35f : 0f;
+        }
+        notificationClip = AudioClip.Create("Phone notification", samples.Length, 1, sampleRate, false);
+        notificationClip.SetData(samples, 0);
+        notification.clip = notificationClip;
     }
 
     private void AddCarCollision()
@@ -77,6 +113,12 @@ public class CarClueInteraction : MonoBehaviour
 
     private void Update()
     {
+        if (inspecting)
+        {
+            if (Keyboard.current != null && (Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame))
+                FinishInspection();
+            return;
+        }
         if (collecting || player == null || door == null || door.hingePoint == null)
             return;
         Vector3 chest = player.transform.position + Vector3.up;
@@ -84,9 +126,14 @@ public class CarClueInteraction : MonoBehaviour
         Vector3 side = door.transform.right * sideSign;
         Vector3 offset = chest - door.hingePoint.position;
         nearDoor = offset.magnitude <= doorReach && Vector3.Dot(offset, side) > -0.15f;
+        if (!notified && !PhoneCollected && Vector3.Distance(chest, phone.position) < 4f)
+        {
+            notified = true;
+            notification.Play();
+        }
         canTakePhone = nearDoor && !PhoneCollected && door.IsFullyOpen &&
             phone != null && Vector3.Distance(chest, phone.position) <= phoneReach;
-        message = !nearDoor ? null : canTakePhone ? "E - Take phone" :
+        message = !nearDoor ? null : canTakePhone ? "E - Inspect phone" :
             door.IsMoving ? "Opening / closing door..." :
             door.IsOpen ? "E - Close door" : "E - Open door";
         if (!nearDoor || door.IsMoving || Keyboard.current == null ||
@@ -99,7 +146,15 @@ public class CarClueInteraction : MonoBehaviour
     {
         collecting = true;
         message = "Taking phone...";
-        bool wasEnabled = player.enabled;
+        Camera inspectionCamera = Camera.main;
+        if (inspectionCamera == null)
+        {
+            collecting = false;
+            message = "Inspection needs a Main Camera.";
+            yield break;
+        }
+        restoreMovement = player.enabled;
+        movementLocked = true;
         player.enabled = false;
         Animator animator = player.GetComponentInChildren<Animator>();
         if (animator != null) animator.SetFloat("Speed", 0f);
@@ -114,17 +169,68 @@ public class CarClueInteraction : MonoBehaviour
         for (float elapsed = 0f; elapsed < 0.6f; elapsed += Time.deltaTime)
         {
             float t = Mathf.SmoothStep(0f, 1f, elapsed / 0.6f);
-            phone.position = Vector3.Lerp(start, hand.TransformPoint(heldPosition), t);
-            phone.rotation = Quaternion.Slerp(rotation, hand.rotation * Quaternion.Euler(heldRotation), t);
+            phone.position = Vector3.Lerp(start, InspectionPosition(inspectionCamera), t);
+            phone.rotation = Quaternion.Slerp(rotation, inspectionCamera.transform.rotation * Quaternion.Euler(inspectionRotation), t);
             yield return null;
         }
+        phone.SetParent(inspectionCamera.transform, true);
+        phone.rotation = inspectionCamera.transform.rotation * Quaternion.Euler(inspectionRotation);
+        phone.position = InspectionPosition(inspectionCamera);
+        // Center the rendered model rather than assuming its imported pivot is centered.
+        Renderer[] renderers = phone.GetComponentsInChildren<Renderer>();
+        if (renderers.Length > 0)
+        {
+            Bounds bounds = renderers[0].bounds;
+            foreach (Renderer renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            phone.position += InspectionPosition(inspectionCamera) - bounds.center;
+        }
+        inspecting = true;
+        message = "E / Esc - Keep phone and close";
+    }
+
+    private Vector3 InspectionPosition(Camera camera)
+    {
+        return camera.transform.TransformPoint(new Vector3(0f, -0.03f, Mathf.Max(0.45f, camera.nearClipPlane + 0.25f)));
+    }
+
+    private void FinishInspection()
+    {
+        inspecting = false;
         phone.SetParent(hand, true);
         phone.localPosition = heldPosition;
         phone.localRotation = Quaternion.Euler(heldRotation);
         PhoneCollected = true;
-        player.enabled = wasEnabled;
+        RestoreMovement();
         collecting = false;
+        message = null;
         onPhoneCollected.Invoke();
+    }
+
+    private void RestoreMovement()
+    {
+        if (movementLocked && player != null) player.enabled = restoreMovement;
+        movementLocked = false;
+    }
+
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        RestoreMovement();
+        if (collecting && phone != null && hand != null)
+        {
+            phone.SetParent(hand, true);
+            phone.localPosition = heldPosition;
+            phone.localRotation = Quaternion.Euler(heldRotation);
+            PhoneCollected = true;
+        }
+        collecting = inspecting = false;
+        message = null;
+    }
+
+    private void OnDestroy()
+    {
+        if (notificationClip != null) Destroy(notificationClip);
+        if (notification != null) Destroy(notification.gameObject);
     }
 
     private void OnGUI()
