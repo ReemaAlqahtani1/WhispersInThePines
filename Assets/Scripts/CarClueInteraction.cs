@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Video;
 using UnityEngine.InputSystem;
 
 // One owner of the E key for this car: opening and pickup cannot fire together.
@@ -26,6 +27,59 @@ public class CarClueInteraction : MonoBehaviour
     private bool doorView;
     private bool cameraMoving;
     private bool journalOpen;
+    private VideoPlayer recordingPlayer;
+    private bool recordingVisible;
+    private bool recordingWatched;
+    private float recordingStarted;
+    private string recordingError;
+
+    private void PlayRecording()
+    {
+        if (recordingPlayer == null)
+        {
+            recordingPlayer = gameObject.AddComponent<VideoPlayer>();
+            recordingPlayer.playOnAwake = false;
+            recordingPlayer.isLooping = false;
+            recordingPlayer.renderMode = VideoRenderMode.APIOnly;
+            recordingPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
+            recordingPlayer.url = System.IO.Path.Combine(Application.streamingAssetsPath, "PhoneRecording.mp4");
+            recordingPlayer.prepareCompleted += OnRecordingPrepared;
+            recordingPlayer.loopPointReached += OnRecordingFinished;
+            recordingPlayer.errorReceived += OnRecordingError;
+        }
+        recordingVisible = true;
+        recordingError = null;
+        recordingStarted = Time.realtimeSinceStartup;
+        recordingPlayer.Stop();
+        recordingPlayer.Prepare();
+    }
+
+    private void OnRecordingPrepared(VideoPlayer source)
+    {
+        if (recordingVisible) source.Play();
+    }
+
+    private void OnRecordingFinished(VideoPlayer source)
+    {
+        recordingWatched = true;
+        RegisterEvidence("E1 - Phone", "A phone recovered from the abandoned car.");
+        evidence["E1 - Phone"] = "The recording shows the lakeshore and a distinctive rock. Search that area for the next clue.";
+        objective = "Examine the lakeshore for the next clue.";
+        CloseRecording();
+    }
+
+    private void OnRecordingError(VideoPlayer source, string error)
+    {
+        recordingError = "Recording could not play. Press S or Esc to return.";
+        Debug.LogWarning("Phone recording: " + error, this);
+    }
+
+    private void CloseRecording()
+    {
+        recordingVisible = false;
+        if (recordingPlayer != null) recordingPlayer.Stop();
+    }
+
     private CursorLockMode oldCursorLock;
     private bool oldCursorVisible;
     private GameObject screenGlow;
@@ -186,6 +240,13 @@ public class CarClueInteraction : MonoBehaviour
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
+        if (recordingVisible)
+        {
+            if (keyboard != null && (keyboard.sKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame)) CloseRecording();
+            if (recordingPlayer != null && !recordingPlayer.isPrepared && Time.realtimeSinceStartup - recordingStarted > 15f)
+                recordingError = "Recording is unavailable. Press S or Esc to return.";
+            return;
+        }
         bool vibrate = door != null && door.IsOpen && !PhoneCollected && !collecting;
         if (notification != null)
         {
@@ -207,8 +268,8 @@ public class CarClueInteraction : MonoBehaviour
         }
         if (inspecting)
         {
-            if (Keyboard.current != null && (Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame))
-                FinishInspection();
+            if (keyboard != null && keyboard.eKey.wasPressedThisFrame) PlayRecording();
+            else if (keyboard != null && (keyboard.sKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame)) FinishInspection();
             return;
         }
         if (collecting || player == null || door == null || door.hingePoint == null)
@@ -298,7 +359,7 @@ public class CarClueInteraction : MonoBehaviour
         phone.localRotation = Quaternion.Euler(heldRotation);
         PhoneCollected = true;
         RegisterEvidence("E1 - Phone", "A phone recovered from the abandoned car. Its contents may explain what happened here.");
-        objective = "Examine the lakeshore for the next clue.";
+        objective = recordingWatched ? "Examine the lakeshore for the next clue." : "Watch the phone recording in your journal.";
         collecting = false;
         StartCoroutine(ReturnCamera());
         message = null;
@@ -408,6 +469,7 @@ public class CarClueInteraction : MonoBehaviour
 
     private void OnDisable()
     {
+        CloseRecording();
         StopAllCoroutines();
         if (notification != null) notification.Stop();
         if (journalOpen) ToggleJournal();
@@ -426,6 +488,13 @@ public class CarClueInteraction : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (recordingPlayer != null)
+        {
+            recordingPlayer.prepareCompleted -= OnRecordingPrepared;
+            recordingPlayer.loopPointReached -= OnRecordingFinished;
+            recordingPlayer.errorReceived -= OnRecordingError;
+            Destroy(recordingPlayer);
+        }
         if (screenGlow != null) Destroy(screenGlow);
         if (screenMaterial != null) Destroy(screenMaterial);
         if (screenMesh != null) Destroy(screenMesh);
@@ -466,6 +535,15 @@ public class CarClueInteraction : MonoBehaviour
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280 * scale) / 2,
                 (Screen.height - 720 * scale) / 2, 0), Quaternion.identity, Vector3.one * scale);
+            if (recordingVisible)
+            {
+                JournalFill(new Rect(-4000, -4000, 9280, 8720), Color.black);
+                if (recordingPlayer != null && recordingPlayer.texture != null && recordingError == null)
+                    GUI.DrawTexture(new Rect(40, 24, 1200, 640), recordingPlayer.texture, ScaleMode.ScaleToFit);
+                else GUI.Label(new Rect(320, 330, 700, 80), recordingError ?? "Loading recording...", JournalText(22, Color.white));
+                GUI.Label(new Rect(40, 680, 1000, 30), "PHONE RECORDING     [ S / Esc ]  Return", JournalText(18, Color.white));
+                return;
+            }
             if (journalOpen)
             {
                 DrawInvestigationJournal();
@@ -482,7 +560,7 @@ public class CarClueInteraction : MonoBehaviour
                 GUI.Label(new Rect(660, 639, 260, 30), "[ S ]  Return to player", JournalText(20, JournalPaper));
             }
             if (inspecting)
-                GUI.Label(new Rect(460, 635, 400, 36), "[ E / Esc ]  Put away phone", JournalText(20, JournalPaper, true));
+                GUI.Label(new Rect(460, 635, 400, 36), "[ E ] Play recording    [ S / Esc ] Put away", JournalText(20, JournalPaper, true));
             if (!string.IsNullOrEmpty(message))
             {
                 JournalFill(new Rect(430, 632, 420, 46), new Color(.045f, .065f, .06f, .94f));
@@ -557,6 +635,7 @@ public class CarClueInteraction : MonoBehaviour
         JournalFill(new Rect(418, 492, 3, 100), new Color(.37f, .43f, .33f));
         GUI.Label(new Rect(436, 505, 680, 20), "CURRENT LEAD", JournalText(12, JournalInk, true));
         GUI.Label(new Rect(436, 535, 680, 50), objective, JournalText(22, JournalInk, true));
+        if (selectedEvidence == "E1 - Phone" && GUI.Button(new Rect(790, 450, 350, 32), "PLAY PHONE RECORDING")) PlayRecording();
         GUI.Label(new Rect(80, 670, 850, 22), "Select an evidence entry to review your findings.", JournalText(14, new Color(.65f, .70f, .65f)));
         if (GUI.Button(new Rect(1010, 663, 190, 34), "CLOSE  [ J / Esc ]")) ToggleJournal();
     }
