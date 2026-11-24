@@ -4321,6 +4321,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4000000000000000000000000000004, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TerrainPathToolkit.Runtime::TerrainPathToolkit.TerrainPath
+  controlPoints:
+  - {x: -5, y: 0, z: 0}
+  - {x: 5, y: 0, z: 0}
+  width: 3
+  sampleSpacing: 0.5
+  widthSubdivisions: 6
+  adaptiveTerrainSampling: 1
+  terrainHeightTolerance: 0.08
+  maxAdaptiveDepth: 4
+  smoothPath: 1
+  livePreview: 1
+  conformToTerrain: 1
+  terrain: {fileID: 0}
+  verticalOffset: 0.02
+  carveTerrain: 0
+  carveExtraWidth: 0.5
+  carveBlendWidth: 3
+  carveStrength: 1
+  material: {fileID: 0}
+  generatedObject: {fileID: 0}
+  baselineFingerprint: 
 --- !u!4 &476708632
 Transform:
   m_ObjectHideFlags: 0
@@ -5849,15 +5870,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 42
+      value: 68.87168
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -12
+      value: -12.21313
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 81.2
+      value: 98.89052
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
       propertyPath: m_LocalRotation.w
@@ -17860,6 +17881,78 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.027002243, y: 0.024081733, z: 0.076209076}
   m_Center: {x: 0, y: -0.00062076695, z: 0.029650627}
+--- !u!1 &890000000000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 890000000000002}
+  - component: {fileID: 890000000000003}
+  m_Layer: 0
+  m_Name: Car Clue Interaction
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &890000000000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 890000000000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &890000000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 890000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fee308362cb4261b516bd741924c228, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarClueInteraction
+  door: {fileID: 890000000000004}
+  phone: {fileID: 890000000000005}
+  doorReach: 1.8
+  phoneReach: 2.5
+  heldPosition: {x: 0.03, y: 0.07, z: 0.02}
+  heldRotation: {x: 0, y: 0, z: 90}
+  inspectionRotation: {x: 0, y: 180, z: 0}
+  cameraDuration: 0.8
+  cameraOutsideDistance: 1.1
+  onPhoneCollected:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &890000000000004 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 431932805987074611, guid: 596f99adfc704455dbda0e744c92a995, type: 3}
+  m_PrefabInstance: {fileID: 987779148}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 347fa8d6c727a4024bca517e6a693df7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarDoor
+--- !u!4 &890000000000005 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 3dfdb26c93f6849d6baea68e95248468, type: 3}
+  m_PrefabInstance: {fileID: 1129283408}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &257142242869211065
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19016,62 +19109,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 047d05b007fe673408954aea465b4b30, type: 3}
---- !u!1 &890000000000001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 890000000000002}
-  - component: {fileID: 890000000000003}
-  m_Layer: 0
-  m_Name: Car Clue Interaction
-  m_TagString: Untagged
-  m_IsActive: 1
---- !u!4 &890000000000002
-Transform:
-  m_ObjectHideFlags: 0
-  m_GameObject: {fileID: 890000000000001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 0}
---- !u!114 &890000000000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_GameObject: {fileID: 890000000000001}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 2fee308362cb4261b516bd741924c228, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::CarClueInteraction
-  door: {fileID: 890000000000004}
-  phone: {fileID: 890000000000005}
-  doorReach: 1.8
-  phoneReach: 2.5
-  heldPosition: {x: 0.03, y: 0.07, z: 0.02}
-  heldRotation: {x: 0, y: 0, z: 90}
-  onPhoneCollected:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!114 &890000000000004 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 431932805987074611, guid: 596f99adfc704455dbda0e744c92a995, type: 3}
-  m_PrefabInstance: {fileID: 987779148}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: 347fa8d6c727a4024bca517e6a693df7, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::CarDoor
---- !u!4 &890000000000005 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 3dfdb26c93f6849d6baea68e95248468, type: 3}
-  m_PrefabInstance: {fileID: 1129283408}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
