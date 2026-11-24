@@ -35,6 +35,7 @@ public class CarClueInteraction : MonoBehaviour
     private readonly System.Collections.Generic.Dictionary<string, string> evidence = new System.Collections.Generic.Dictionary<string, string>();
     private string objective = "Investigate the car.";
     private Vector2 journalScroll;
+    private string selectedEvidence;
     private AudioSource notification;
     private AudioClip notificationClip;
     private bool inspecting;
@@ -200,14 +201,14 @@ public class CarClueInteraction : MonoBehaviour
             return;
         }
         if (cameraMoving) return;
-        if (doorView && !collecting && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        if (doorView && !collecting && keyboard != null && (keyboard.sKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame))
         {
             StartCoroutine(ReturnCamera());
             return;
         }
         if (inspecting)
         {
-            if (Keyboard.current != null && (Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame))
+            if (Keyboard.current != null && (Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.sKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame))
                 FinishInspection();
             return;
         }
@@ -220,7 +221,7 @@ public class CarClueInteraction : MonoBehaviour
         nearDoor = offset.magnitude <= doorReach && Vector3.Dot(offset, side) > -0.15f;
         canTakePhone = nearDoor && !PhoneCollected && door.IsFullyOpen &&
             phone != null && Vector3.Distance(chest, phone.position) <= phoneReach;
-        message = !nearDoor ? null : canTakePhone ? null :
+        message = !nearDoor ? null : canTakePhone ? "E - Take phone" :
             door.IsMoving ? "Opening / closing door..." :
             door.IsOpen ? "E - Close door" : "E - Open door";
         if (!nearDoor || door.IsMoving || Keyboard.current == null ||
@@ -278,7 +279,7 @@ public class CarClueInteraction : MonoBehaviour
             phone.position += InspectionPosition(inspectionCamera) - bounds.center;
         }
         inspecting = true;
-        message = "E / Esc - Keep phone and close";
+        message = "S - Keep phone and return";
     }
 
     private Vector3 InspectionPosition(Camera camera)
@@ -429,38 +430,131 @@ public class CarClueInteraction : MonoBehaviour
         if (notification != null) Destroy(notification.gameObject);
     }
 
+    private static readonly Color Paper = new Color(0.84f, 0.81f, 0.72f);
+    private static readonly Color Ink = new Color(0.16f, 0.19f, 0.18f);
+    private static readonly Color MutedInk = new Color(0.39f, 0.41f, 0.36f);
+    private static readonly Color Accent = new Color(0.72f, 0.55f, 0.30f);
+
+    private void Fill(Rect rect, Color color)
+    {
+        Color previous = GUI.color;
+        GUI.color = color;
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = previous;
+    }
+
+    private GUIStyle TextStyle(int size, Color color, bool bold = false)
+    {
+        GUIStyle style = new GUIStyle(GUI.skin.label);
+        style.fontSize = size;
+        style.normal.textColor = color;
+        style.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+        style.wordWrap = true;
+        style.padding = new RectOffset(0, 0, 0, 0);
+        return style;
+    }
+
+    private void KeyHint(float x, float y, string key, string caption)
+    {
+        Fill(new Rect(x, y, 30, 30), new Color(0.85f, 0.83f, 0.75f));
+        GUIStyle keyStyle = TextStyle(17, Ink, true);
+        keyStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(x, y, 30, 30), key, keyStyle);
+        GUI.Label(new Rect(x + 42, y + 5, 260, 28), caption, TextStyle(17, Paper));
+    }
+
     private void OnGUI()
     {
-        GUIStyle label = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
-        GUI.Box(new Rect(18, 18, 310, 95), "");
-        GUI.Label(new Rect(32, 28, 285, 28), "J  |  EVIDENCE  " + evidence.Count + " / 4", label);
-        GUI.Label(new Rect(32, 58, 285, 50), objective, label);
+        // A fixed design canvas scales as a unit, keeping the two-page layout readable.
+        Matrix4x4 previousMatrix = GUI.matrix;
+        float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+        GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280 * scale) / 2,
+            (Screen.height - 720 * scale) / 2, 0), Quaternion.identity, Vector3.one * scale);
         if (journalOpen)
         {
-            float width = Mathf.Min(600, Screen.width - 40);
-            float height = Mathf.Min(520, Screen.height - 60);
-            Rect panel = new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height);
-            GUI.Box(panel, "");
-            GUILayout.BeginArea(new Rect(panel.x + 24, panel.y + 20, width - 48, height - 40));
-            GUILayout.Label("INVESTIGATION JOURNAL", label);
-            GUILayout.Space(16);
-            journalScroll = GUILayout.BeginScrollView(journalScroll);
-            if (evidence.Count == 0) GUILayout.Label("No evidence collected yet.", label);
-            foreach (var entry in evidence)
-            {
-                GUILayout.Label(entry.Key, label);
-                GUILayout.Label(entry.Value, label);
-                GUILayout.Space(22);
-            }
-            GUILayout.EndScrollView();
-            if (GUILayout.Button("Close  [J / Esc]", GUILayout.Height(36))) ToggleJournal();
-            GUILayout.EndArea();
-            return;
+            DrawJournal();
         }
-        if (doorView && !collecting) GUI.Label(new Rect(Screen.width / 2 - 100, Screen.height - 145, 260, 30), "Esc - Return to player", label);
-        if (string.IsNullOrEmpty(message)) return;
-        GUIStyle style = new GUIStyle(GUI.skin.box)
-        { fontSize = 20, alignment = TextAnchor.MiddleCenter };
-        GUI.Box(new Rect(Screen.width / 2f - 180f, Screen.height - 100f, 360f, 45f), message, style);
+        else
+        {
+            // Minimal closed-journal badge; the full case details stay inside the notebook.
+            Fill(new Rect(1020, 30, 230, 52), new Color(0.05f, 0.075f, 0.07f, 0.88f));
+            Fill(new Rect(1020, 30, 3, 52), Accent);
+            KeyHint(1034, 41, "J", "JOURNAL  " + evidence.Count + "/4");
+            if (!cameraMoving && doorView && !collecting)
+            {
+                Fill(new Rect(390, 634, 500, 58), new Color(0.04f, 0.055f, 0.05f, 0.92f));
+                if (canTakePhone) KeyHint(412, 648, "E", "Take phone");
+                else KeyHint(412, 648, "E", "Close door");
+                KeyHint(650, 648, "S", "Return to player");
+            }
+            else if (!string.IsNullOrEmpty(message))
+            {
+                Fill(new Rect(430, 640, 420, 48), new Color(0.04f, 0.055f, 0.05f, 0.92f));
+                GUIStyle prompt = TextStyle(18, Paper);
+                prompt.alignment = TextAnchor.MiddleCenter;
+                GUI.Label(new Rect(440, 649, 400, 30), message, prompt);
+            }
+        }
+        GUI.matrix = previousMatrix;
+    }
+
+    private void DrawJournal()
+    {
+        Fill(new Rect(-1280, -720, 3840, 2160), new Color(0.015f, 0.025f, 0.02f, 0.88f));
+        Fill(new Rect(116, 62, 1060, 610), new Color(0, 0, 0, 0.35f));
+        Fill(new Rect(104, 50, 1072, 610), new Color(0.10f, 0.15f, 0.13f));
+        Fill(new Rect(116, 62, 1048, 586), Paper);
+        // Left index page and a recessed book spine.
+        Fill(new Rect(116, 62, 330, 586), new Color(0.77f, 0.75f, 0.66f));
+        Fill(new Rect(442, 62, 12, 586), new Color(0.32f, 0.34f, 0.28f, 0.35f));
+        Fill(new Rect(454, 62, 5, 586), new Color(1, 1, 1, 0.13f));
+        GUI.Label(new Rect(146, 92, 260, 24), "WHISPERS IN THE PINES", TextStyle(13, MutedInk, true));
+        GUI.Label(new Rect(146, 122, 270, 44), "FIELD JOURNAL", TextStyle(28, Ink, true));
+        Fill(new Rect(146, 179, 266, 2), MutedInk);
+        GUI.Label(new Rect(146, 198, 260, 25), "EVIDENCE INDEX    /    " + evidence.Count + " OF 4", TextStyle(13, MutedInk, true));
+        if (selectedEvidence == null && evidence.Count > 0)
+            foreach (string id in evidence.Keys) { selectedEvidence = id; break; }
+        int index = 0;
+        foreach (var entry in evidence)
+        {
+            Rect row = new Rect(138, 242 + index * 68, 282, 56);
+            bool selected = entry.Key == selectedEvidence;
+            if (selected)
+            {
+                Fill(row, new Color(0.18f, 0.25f, 0.21f));
+                Fill(new Rect(row.x, row.y, 3, row.height), Accent);
+            }
+            if (GUI.Button(row, GUIContent.none, GUIStyle.none)) selectedEvidence = entry.Key;
+            GUI.Label(new Rect(row.x + 15, row.y + 9, 252, 25), entry.Key, TextStyle(18, selected ? Paper : Ink, true));
+            GUI.Label(new Rect(row.x + 15, row.y + 34, 252, 18), "COLLECTED", TextStyle(10, selected ? Paper : MutedInk));
+            index++;
+        }
+        for (int slot = index; slot < 4; slot++)
+        {
+            float y = 242 + slot * 68;
+            Fill(new Rect(146, y + 53, 266, 1), new Color(0.3f, 0.35f, 0.3f, 0.2f));
+            GUI.Label(new Rect(153, y + 16, 245, 30), "—  Undiscovered evidence", TextStyle(15, MutedInk));
+        }
+        GUI.Label(new Rect(146, 596, 270, 24), "DETECTIVE'S PERSONAL RECORD", TextStyle(10, MutedInk));
+        GUI.Label(new Rect(496, 92, 540, 25), "CASE NOTES / " + (selectedEvidence == null ? "NO ENTRY" : "RECOVERED EVIDENCE"), TextStyle(12, MutedInk, true));
+        GUI.Label(new Rect(496, 132, 590, 48), selectedEvidence ?? "The investigation begins", TextStyle(32, Ink, true));
+        Fill(new Rect(496, 198, 608, 1), MutedInk);
+        for (int line = 0; line < 7; line++)
+            Fill(new Rect(496, 247 + line * 28, 608, 1), new Color(0.35f, 0.4f, 0.35f, 0.13f));
+        string content = selectedEvidence != null && evidence.ContainsKey(selectedEvidence)
+            ? evidence[selectedEvidence] : "Every detail matters. Examine your surroundings and collect evidence to piece together what happened.";
+        journalScroll = GUI.BeginScrollView(new Rect(496, 220, 608, 218), journalScroll, new Rect(0, 0, 575, Mathf.Max(210, TextStyle(19, Ink).CalcHeight(new GUIContent(content), 570))));
+        GUI.Label(new Rect(0, 0, 570, Mathf.Max(210, TextStyle(19, Ink).CalcHeight(new GUIContent(content), 570))), content, TextStyle(19, Ink));
+        GUI.EndScrollView();
+        Fill(new Rect(488, 466, 624, 104), new Color(0.72f, 0.69f, 0.57f, 0.5f));
+        Fill(new Rect(488, 466, 3, 104), new Color(0.44f, 0.31f, 0.18f));
+        GUI.Label(new Rect(508, 480, 560, 24), "CURRENT LEAD", TextStyle(12, MutedInk, true));
+        GUI.Label(new Rect(508, 510, 570, 50), objective, TextStyle(19, Ink));
+        GUI.Label(new Rect(496, 601, 340, 22), "WHISPERS / INVESTIGATION ARCHIVE", TextStyle(10, MutedInk));
+        Rect close = new Rect(935, 592, 170, 34);
+        Fill(close, Ink);
+        GUIStyle closeText = TextStyle(13, Paper, true);
+        closeText.alignment = TextAnchor.MiddleCenter;
+        if (GUI.Button(close, "CLOSE  [J / ESC]", closeText)) ToggleJournal();
     }
 }
