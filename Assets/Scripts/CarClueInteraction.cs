@@ -443,6 +443,16 @@ public class CarClueInteraction : MonoBehaviour
         cameraOwned = doorView = false;
     }
 
+    public bool HasAllEvidence => evidence.ContainsKey("E1 - Phone")
+        && evidence.ContainsKey("E2 - Lakeshore note")
+        && evidence.ContainsKey("E3 - Cassette");
+
+    public void CollectCassetteEvidence(string transcript)
+    {
+        RegisterEvidence("E3 - Cassette", transcript);
+        objective = HasAllEvidence ? "All three clues recovered. Stay alert." : "Find the remaining clues.";
+    }
+
     // Other clue scripts can register their entry here after successful collection.
     public void RegisterEvidence(string id, string description)
     {

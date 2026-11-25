@@ -230,7 +230,7 @@ public class CassetteInteraction : MonoBehaviour
             return;
         }
 
-        if (!showMessage || Keyboard.current == null)
+        if (!showMessage || Keyboard.current == null || audioSource.clip == null)
             return;
 
         // Play or Stop Cassette
@@ -310,9 +310,11 @@ public class CassetteInteraction : MonoBehaviour
 
         if (session == playbackSession &&
             !stoppedManually &&
-            audioSource != null)
+            audioSource != null && audioSource.clip != null)
         {
             hasListened = true;
+            CarClueInteraction journal = FindFirstObjectByType<CarClueInteraction>();
+            if (journal != null) journal.CollectCassetteEvidence(transcript);
 
             Debug.Log("Cassette playback completed.");
         }

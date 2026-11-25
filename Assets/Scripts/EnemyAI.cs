@@ -67,6 +67,9 @@ public class EnemyAI : MonoBehaviour
     private bool hasCaughtPlayer;
     private bool hasStarted;
 
+    private bool hasChasedPlayer;
+    public bool HasEscaped { get; private set; }
+    public bool IsCaught => hasCaughtPlayer;
     public EnemyState CurrentState => currentState;
 
     private void Awake()
@@ -304,6 +307,8 @@ public class EnemyAI : MonoBehaviour
 
     private void StartChase()
     {
+        hasChasedPlayer = true;
+        HasEscaped = false;
         currentState = EnemyState.Chase;
 
         lastKnownPlayerPosition = player.position;
@@ -376,6 +381,7 @@ public class EnemyAI : MonoBehaviour
 
         if (searchTimer >= searchDuration)
         {
+            HasEscaped = hasChasedPlayer && !hasCaughtPlayer;
             currentState = EnemyState.Patrol;
             hasNoise = false;
 
@@ -499,6 +505,8 @@ public class EnemyAI : MonoBehaviour
 
     public void ResetEnemy()
     {
+        hasChasedPlayer = false;
+        HasEscaped = false;
         hasCaughtPlayer = false;
         hasNoise = false;
 

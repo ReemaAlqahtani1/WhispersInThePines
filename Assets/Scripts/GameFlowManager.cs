@@ -26,15 +26,32 @@ public class GameFlowManager : MonoBehaviour
     [Header("UI")]
     [SerializeField] private GameObject completedScreen;
 
+    private CarClueInteraction journal;
     public GameState CurrentState => currentState;
 
     private void Start()
     {
+        journal = FindFirstObjectByType<CarClueInteraction>();
+        if (enemy == null) enemy = FindFirstObjectByType<EnemyAI>();
         if (completedScreen != null)
             completedScreen.SetActive(false);
     }
 
-    // Called when E4 is successfully collected
+    private void LateUpdate()
+    {
+        if (currentState != GameState.Playing || enemy == null || enemy.IsCaught) return;
+        if (journal == null) journal = FindFirstObjectByType<CarClueInteraction>();
+        if (journal != null && journal.HasAllEvidence && !journal.InteractionBusy
+            && enemy.HasEscaped && enemy.CurrentState == EnemyAI.EnemyState.Patrol)
+        {
+            StartEnding();
+            // The scene currently has no ending cinematic listener.
+            if (onEndingStarted == null || onEndingStarted.GetPersistentEventCount() == 0)
+                CompleteEnding();
+        }
+    }
+
+    // Called after all three clues and a successful escape.
     public void StartEnding()
     {
         if (currentState != GameState.Playing)
