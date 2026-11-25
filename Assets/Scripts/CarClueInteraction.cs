@@ -64,7 +64,7 @@ public class CarClueInteraction : MonoBehaviour
         recordingWatched = true;
         RegisterEvidence("E1 - Phone", "A phone recovered from the abandoned car.");
         evidence["E1 - Phone"] = "The recording shows the lakeshore and a distinctive rock. Search that area for the next clue.";
-        objective = "Examine the lakeshore for the next clue.";
+        if (!evidence.ContainsKey("E2 - Lakeshore note")) objective = "Examine the lakeshore for the next clue.";
         CloseRecording();
     }
 
@@ -237,8 +237,16 @@ public class CarClueInteraction : MonoBehaviour
         return part != null && (item == part || item.IsChildOf(part));
     }
 
+    public bool InteractionBusy => collecting || inspecting || cameraMoving || cameraOwned || journalOpen || recordingVisible;
+    public void CollectLakeNote(string text)
+    {
+        RegisterEvidence("E2 - Lakeshore note", text);
+        objective = "Find the recording inside the cabin.";
+    }
+
     private void Update()
     {
+        if (LakeNoteInteraction.IsInspecting) return;
         Keyboard keyboard = Keyboard.current;
         if (recordingVisible)
         {
@@ -435,6 +443,16 @@ public class CarClueInteraction : MonoBehaviour
         cameraOwned = doorView = false;
     }
 
+    public bool HasAllEvidence => evidence.ContainsKey("E1 - Phone")
+        && evidence.ContainsKey("E2 - Lakeshore note")
+        && evidence.ContainsKey("E3 - Cassette");
+
+    public void CollectCassetteEvidence(string transcript)
+    {
+        RegisterEvidence("E3 - Cassette", transcript);
+        objective = HasAllEvidence ? "All three clues recovered. Stay alert." : "Find the remaining clues.";
+    }
+
     // Other clue scripts can register their entry here after successful collection.
     public void RegisterEvidence(string id, string description)
     {
@@ -551,7 +569,7 @@ public class CarClueInteraction : MonoBehaviour
             }
             JournalFill(new Rect(32, 30, 300, 80), new Color(.045f, .065f, .06f, .92f));
             JournalFill(new Rect(32, 30, 3, 80), new Color(.72f, .59f, .35f));
-            GUI.Label(new Rect(48, 41, 265, 20), "[ J ]  CASE JOURNAL     " + evidence.Count + " / 4", JournalText(14, JournalPaper, true));
+            GUI.Label(new Rect(48, 41, 265, 20), "[ J ]  CASE JOURNAL     " + evidence.Count + " / 3", JournalText(14, JournalPaper, true));
             GUI.Label(new Rect(48, 66, 265, 40), objective, JournalText(16, Color.white));
             if (doorView && !collecting && !cameraMoving)
             {
@@ -595,13 +613,13 @@ public class CarClueInteraction : MonoBehaviour
         }
         for (int y = 0; y < 4; y++)
             JournalFill(new Rect(78 + y * 2, 635 + y * 2, 1116 - y * 4, 1), new Color(.62f, .59f, .50f));
-        GUI.Label(new Rect(1094, 604, 70, 20), "01 / 04", JournalText(12, JournalInk));
+        GUI.Label(new Rect(1094, 604, 70, 20), "01 / 03", JournalText(12, JournalInk));
         GUI.Label(new Rect(86, 101, 270, 42), "CASE NOTES", JournalText(29, JournalInk, true));
-        GUI.Label(new Rect(88, 151, 260, 35), evidence.Count + " OF 4 EVIDENCE ITEMS RECOVERED", JournalText(12, new Color(.36f, .38f, .32f), true));
+        GUI.Label(new Rect(88, 151, 260, 35), evidence.Count + " OF 3 EVIDENCE ITEMS RECOVERED", JournalText(12, new Color(.36f, .38f, .32f), true));
         if (selectedEvidence == null || !evidence.ContainsKey(selectedEvidence))
-            foreach (var item in evidence) { selectedEvidence = item.Key; break; }
+            foreach (var item in new System.Collections.Generic.SortedDictionary<string, string>(evidence)) { selectedEvidence = item.Key; break; }
         int index = 0;
-        foreach (var item in evidence)
+        foreach (var item in new System.Collections.Generic.SortedDictionary<string, string>(evidence))
         {
             Rect row = new Rect(82, 204 + index * 75, 276, 62);
             bool selected = selectedEvidence == item.Key;
@@ -611,9 +629,9 @@ public class CarClueInteraction : MonoBehaviour
             GUI.Label(new Rect(96, row.y + 8, 240, 16), "EVIDENCE  /  " + (index + 1).ToString("00"), JournalText(11, new Color(.40f, .32f, .20f), true));
             GUI.Label(new Rect(96, row.y + 27, 240, 32), item.Key, JournalText(17, JournalInk, true));
             index++;
-            if (index >= 4) break;
+            if (index >= 3) break;
         }
-        for (int i = index; i < 4; i++)
+        for (int i = index; i < 3; i++)
         {
             GUI.Label(new Rect(96, 215 + i * 75, 230, 20), "—  UNDISCOVERED", JournalText(13, new Color(.44f, .43f, .38f)));
             JournalFill(new Rect(96, 258 + i * 75, 236, 1), new Color(.25f, .31f, .27f));
