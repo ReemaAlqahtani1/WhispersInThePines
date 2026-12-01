@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
@@ -26,6 +25,11 @@ public class GameFlowManager : MonoBehaviour
     [Header("UI")]
     [SerializeField] private GameObject completedScreen;
 
+    [Header("Win Condition")]
+    [Tooltip("ON: the player wins by reaching Nora's car (EscapeZone) with all clues.\n" +
+             "OFF: old behaviour - win after the enemy loses the player and returns to patrol.")]
+    [SerializeField] private bool requireReachingCar = true;
+
     private CarClueInteraction journal;
     public GameState CurrentState => currentState;
 
@@ -39,6 +43,9 @@ public class GameFlowManager : MonoBehaviour
 
     private void LateUpdate()
     {
+        // New win condition is handled by EscapeZone -> TryCompleteAtCar().
+        if (requireReachingCar) return;
+
         if (currentState != GameState.Playing || enemy == null || enemy.IsCaught) return;
         if (journal == null) journal = FindFirstObjectByType<CarClueInteraction>();
         if (journal != null && journal.HasAllEvidence && !journal.InteractionBusy
@@ -49,6 +56,24 @@ public class GameFlowManager : MonoBehaviour
             if (onEndingStarted == null || onEndingStarted.GetPersistentEventCount() == 0)
                 CompleteEnding();
         }
+    }
+
+    // Called by EscapeZone when the player reaches Nora's car.
+    // Returns true if the ending was started.
+    public bool TryCompleteAtCar()
+    {
+        if (!requireReachingCar || currentState != GameState.Playing) return false;
+        if (enemy != null && enemy.IsCaught) return false;
+
+        if (journal == null) journal = FindFirstObjectByType<CarClueInteraction>();
+        if (journal == null || !journal.HasAllEvidence || journal.InteractionBusy)
+            return false;
+
+        StartEnding();
+        // The scene currently has no ending cinematic listener.
+        if (onEndingStarted == null || onEndingStarted.GetPersistentEventCount() == 0)
+            CompleteEnding();
+        return true;
     }
 
     // Called after all three clues and a successful escape.

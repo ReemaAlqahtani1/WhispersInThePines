@@ -2055,6 +2055,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   completedScreen: {fileID: 941941874}
+  requireReachingCar: 1
 --- !u!4 &177678446
 Transform:
   m_ObjectHideFlags: 0
@@ -5707,7 +5708,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
   m_UiScaleMode: 0
   m_ReferencePixelsPerUnit: 100
-  m_ScaleFactor: 3
+  m_ScaleFactor: 2
   m_ReferenceResolution: {x: 1920, y: 1080}
   m_ScreenMatchMode: 0
   m_MatchWidthOrHeight: 0.5
@@ -6759,6 +6760,53 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7223576992439528571, guid: f611d77947a7ec74692548d60ef94887, type: 3}
   m_PrefabInstance: {fileID: 569577420}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &575646468
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 575646470}
+  - component: {fileID: 575646469}
+  m_Layer: 0
+  m_Name: EscapeZone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &575646469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 575646468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d16fa729266664edca6f63371733ea4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EscapeZone
+  gameFlow: {fileID: 177678445}
+  player: {fileID: 685310544}
+  radius: 4
+--- !u!4 &575646470
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 575646468}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 40.9, y: -27.4, z: 92.8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &576459348 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 9088357220590300801, guid: eef6d48b110e74136b3b7fbaa713ed9f, type: 3}
@@ -14619,7 +14667,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 451208, guid: 23d25b2e2d4364dd4b92c52ef40cd36e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 51.21189
+      value: 50.299778
       objectReference: {fileID: 0}
     - target: {fileID: 451208, guid: 23d25b2e2d4364dd4b92c52ef40cd36e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -14627,7 +14675,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 451208, guid: 23d25b2e2d4364dd4b92c52ef40cd36e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 412.68628
+      value: 410.86127
       objectReference: {fileID: 0}
     - target: {fileID: 451208, guid: 23d25b2e2d4364dd4b92c52ef40cd36e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -19931,7 +19979,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SHE WAS NOT ALON
+  m_text: 'SHE WAS NOT ALONE
+
+'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f5c984b7e4e17a8539e543fc475b2363, type: 2}
   m_sharedMaterial: {fileID: 2755878500173804096, guid: f5c984b7e4e17a8539e543fc475b2363, type: 2}
@@ -22531,15 +22581,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8383f1d8ede14fb2ae0a02cc301b8faf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LakeNoteInteraction
-  noteText: 'I couldn''t risk carrying the recording any farther.
+  noteText: 'It isn''t following me anymore. It''s just there, even with the door
+    locked.
 
 
-    I left the
-    tape inside the cabin. If you find this, listen to it.
-
-
-    Don''t let them
-    hear you.'
+    I left the tape in the cabin. Every time I play it, there''s one
+    more voice on it.'
   reach: 2.2
 --- !u!4 &2045121884
 Transform:
@@ -24505,3 +24552,4 @@ SceneRoots:
   - {fileID: 468038637}
   - {fileID: 177678446}
   - {fileID: 2045121884}
+  - {fileID: 575646470}

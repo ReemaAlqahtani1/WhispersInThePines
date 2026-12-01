@@ -8,47 +8,47 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Ch22_body
-    second: {fileID: 2100000, guid: e5edbe9c7be014397bd6428bbc58907c, type: 2}
+    second: {fileID: 2100000, guid: 31a7b8ce03626455596b73173596ca97, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Ch22_hair
-    second: {fileID: 2100000, guid: e9b062b096cbb4dd1bcd22895aa4c2b2, type: 2}
+    second: {fileID: 2100000, guid: 70fd8a94382b04ba4a8d040e18b8e409, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Investigator_Shirt_Olive.003
-    second: {fileID: 2100000, guid: d4eef43027fa24ed4b7746a576601f2b, type: 2}
+    second: {fileID: 2100000, guid: 1c9871f2eb1764103b00e8b0d6f365d7, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Riley_Sleeve_Black_PREVIEW.001
-    second: {fileID: 2100000, guid: 782e5090a0ab142bd89d15ff23bd96f5, type: 2}
+    second: {fileID: 2100000, guid: 5ce57bebb5de742e2b6f32330fcfc51b, type: 2}
   - first:
       type: UnityEngine:Texture2D
       assembly: UnityEngine.CoreModule
       name: Ch22_1001_Diffuse
-    second: {fileID: 2800000, guid: 5ec90c91d630c4887aa80484be4617b5, type: 3}
+    second: {fileID: 2800000, guid: 70432254681d84ab7a588219d938d499, type: 3}
   - first:
       type: UnityEngine:Texture2D
       assembly: UnityEngine.CoreModule
       name: Ch22_1001_Glossiness
-    second: {fileID: 2800000, guid: f5e9811f9d62d4587a285ff309df2fe0, type: 3}
+    second: {fileID: 2800000, guid: 8b2083601668542d98ec7e6bd4f66d35, type: 3}
   - first:
       type: UnityEngine:Texture2D
       assembly: UnityEngine.CoreModule
       name: Ch22_1001_Normal
-    second: {fileID: 2800000, guid: 712789400984e4df296ac775ac9b6574, type: 3}
+    second: {fileID: 2800000, guid: 38737f1d51b894f92b41eac49f6fba83, type: 3}
   - first:
       type: UnityEngine:Texture2D
       assembly: UnityEngine.CoreModule
       name: Ch22_1002_Diffuse
-    second: {fileID: 2800000, guid: 1beefe260628a43bf98fab91967ec622, type: 3}
+    second: {fileID: 2800000, guid: f4db241661d6c4a7e8f65655c8be1e06, type: 3}
   - first:
       type: UnityEngine:Texture2D
       assembly: UnityEngine.CoreModule
       name: Ch22_1002_Normal
-    second: {fileID: 2800000, guid: 19b012dde25fc47b680e4b7a962f6c3d, type: 3}
+    second: {fileID: 2800000, guid: 5f411d8dfed824d3c8adab5628ca3218, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -68,7 +68,7 @@ ModelImporter:
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0
     importConstraints: 0
-    animationCompression: 3
+    animationCompression: 1
     animationRotationError: 0.5
     animationPositionError: 0.5
     animationScaleError: 0.5
@@ -140,13 +140,13 @@ ModelImporter:
     globalScale: 1
     rootMotionBoneName: 
     hasTranslationDoF: 0
-    hasExtraRoot: 1
+    hasExtraRoot: 0
     skeletonHasParents: 1
   lastHumanDescriptionAvatarSource: {instanceID: 0}
   autoGenerateAvatarMappingIfUnspecified: 1
-  animationType: 3
+  animationType: 2
   humanoidOversampling: 1
-  avatarSetup: 1
+  avatarSetup: 0
   addHumanoidExtraRootOnlyWhenUsingAvatar: 1
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0
