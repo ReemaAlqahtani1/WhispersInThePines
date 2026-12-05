@@ -80,17 +80,23 @@ public class LakeNoteInteraction : MonoBehaviour
             return;
         }
         Matrix4x4 oldMatrix = GUI.matrix; Color oldColor = GUI.color; int oldDepth = GUI.depth;
-        try
+ try
         {
             GUI.depth = -20;
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280 * scale)/2, (Screen.height - 720 * scale)/2, 0), Quaternion.identity, Vector3.one * scale);
             GUI.color = new Color(0,0,0,.9f); GUI.DrawTexture(new Rect(-4000,-4000,9280,8720), Texture2D.whiteTexture);
             GUI.color = new Color(.87f,.83f,.71f); GUI.DrawTexture(new Rect(365,55,550,600),Texture2D.whiteTexture);
-            GUI.color = Color.white; text.normal.textColor = new Color(.15f,.17f,.14f);
-            GUI.Label(new Rect(405,100,465,45), "A NOTE BY THE WATER",text);
-            GUI.Label(new Rect(405,180,465,350),noteText,text);
-            GUI.Label(new Rect(405,570,465,60),"[ E ] Collect evidence     [ S / Esc ] Back",text);
+            GUI.color = Color.white;
+            GUIStyle title = new GUIStyle(text) { fontSize = 28, fontStyle = FontStyle.Bold };
+            title.normal.textColor = new Color(.08f,.07f,.06f);
+            GUIStyle body = new GUIStyle(text) { fontSize = 26 };
+            body.normal.textColor = new Color(.05f,.05f,.05f);
+            GUIStyle hint = new GUIStyle(text) { fontSize = 18 };
+            hint.normal.textColor = new Color(.25f,.22f,.18f);
+            GUI.Label(new Rect(405,100,465,45), "A NOTE BY THE WATER",title);
+            GUI.Label(new Rect(405,170,465,380),noteText,body);
+            GUI.Label(new Rect(405,575,465,60),"[ E ] Collect evidence     [ S / Esc ] Back",hint);
         }
         finally { GUI.matrix=oldMatrix;GUI.color=oldColor;GUI.depth=oldDepth; }
     }

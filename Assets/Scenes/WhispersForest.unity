@@ -8232,22 +8232,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CassetteInteraction
   reachRange: 3.5
   subtitles:
-  - text: I don't know if anyone will find this...
+  - text: I was driven by curiosity.
     startTime: 0
-    endTime: 3.5
-  - text: I thought I was alone in the forest. But something has been following me.
-    startTime: 3.5
-    endTime: 9
-  - text: I can hear it outside the cabin...
-    startTime: 9
-    endTime: 12
-  - text: Sometimes it sounds like footsteps, sometimes... like it's calling my name.
-    startTime: 12
-    endTime: 19
-  - text: If you're listening to this, please... don't stay here. It knows you're
-      here.
-    startTime: 19
-    endTime: 25.76
+    endTime: 3.8
+  - text: Every night, I followed the whispers a little deeper.
+    startTime: 3.9
+    endTime: 8.7
+  - text: Tonight, one of them said my name.
+    startTime: 8.8
+    endTime: 12.9
+  - text: It doesn't feel like fear anymore. It feels like home.
+    startTime: 13
+    endTime: 18.7
+  - text: They're waiting in the pines. I'm going to them.
+    startTime: 18.8
+    endTime: 22.8
   checkpoint: {fileID: 139321233}
   enemy: {fileID: 112756576}
 --- !u!82 &783210220
@@ -8261,7 +8260,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 139f3503b67856f4cba13d8c6ddad818, type: 3}
+  m_Resource: {fileID: 8300000, guid: 3394665af66f44c7c988aa54315ec341, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
@@ -22581,12 +22580,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8383f1d8ede14fb2ae0a02cc301b8faf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LakeNoteInteraction
-  noteText: 'It isn''t following me anymore. It''s just there, even with the door
-    locked.
+  noteText: 'I keep telling myself I won''t go back tonight. I always do.
 
 
-    I left the tape in the cabin. Every time I play it, there''s one
-    more voice on it.'
+    I
+    left the tape in the cabin. I can''t listen to it alone anymore.'
   reach: 2.2
 --- !u!4 &2045121884
 Transform:
