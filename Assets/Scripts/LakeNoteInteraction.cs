@@ -76,11 +76,18 @@ public class LakeNoteInteraction : MonoBehaviour
         GUIStyle text = new GUIStyle(GUI.skin.label) { fontSize = 20, wordWrap = true };
         if (!inspecting)
         {
-            if (near) GUI.Box(new Rect(Screen.width / 2f - 150, Screen.height - 90, 300, 42), "[ E ] Inspect folded note");
+            if (near)
+            {
+                float s = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+                GUIStyle prompt = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+                prompt.normal.textColor = new Color(.88f, .85f, .76f);
+                float w = 360 * s, h = 48 * s;
+                GUI.Box(new Rect((Screen.width - w) / 2f, Screen.height - 110 * s, w, h), "[ E ] Inspect folded note", prompt);
+            }
             return;
         }
         Matrix4x4 oldMatrix = GUI.matrix; Color oldColor = GUI.color; int oldDepth = GUI.depth;
- try
+        try
         {
             GUI.depth = -20;
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
@@ -95,7 +102,9 @@ public class LakeNoteInteraction : MonoBehaviour
             GUIStyle hint = new GUIStyle(text) { fontSize = 18 };
             hint.normal.textColor = new Color(.25f,.22f,.18f);
             GUI.Label(new Rect(405,100,465,45), "A NOTE BY THE WATER",title);
+            GUI.contentColor = new Color(.05f,.05f,.05f);
             GUI.Label(new Rect(405,170,465,380),noteText,body);
+            GUI.contentColor = Color.white;
             GUI.Label(new Rect(405,575,465,60),"[ E ] Collect evidence     [ S / Esc ] Back",hint);
         }
         finally { GUI.matrix=oldMatrix;GUI.color=oldColor;GUI.depth=oldDepth; }

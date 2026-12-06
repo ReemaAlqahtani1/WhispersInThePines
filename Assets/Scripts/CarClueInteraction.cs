@@ -63,7 +63,9 @@ public class CarClueInteraction : MonoBehaviour
     {
         recordingWatched = true;
         RegisterEvidence("E1 - Phone", "A phone recovered from the abandoned car.");
-        evidence["E1 - Phone"] = "The recording shows the lakeshore and a distinctive rock. Search that area for the next clue.";
+        const string log1 = "11:31 PM. Her phone shows repeated visits to the lake. Always around 11:40 PM. No sign of who she was meeting.";
+        evidence["E1 - Phone"] = log1 + "\n\nThe recording shows the lakeshore and a distinctive rock. Search that area for the next clue.";
+        ShowLog(log1);
         if (!evidence.ContainsKey("E2 - Lakeshore note")) objective = "Examine the lakeshore for the next clue.";
         CloseRecording();
     }
@@ -103,6 +105,9 @@ public class CarClueInteraction : MonoBehaviour
     private bool nearDoor;
     private bool canTakePhone;
     private string message;
+    private string logText;
+    private float logUntil;
+    private void ShowLog(string text) { logText = text; logUntil = Time.time + 7f; }
 
     private void Start()
     {
@@ -218,7 +223,16 @@ public class CarClueInteraction : MonoBehaviour
             if (door.mirrorParts != null)
                 foreach (Transform mirror in door.mirrorParts)
                     movingPart |= IsPart(filter.transform, mirror);
-            if (movingPart)
+            Vector3 lossy = filter.transform.lossyScale;
+            bool mirrored = lossy.x < 0f || lossy.y < 0f || lossy.z < 0f;
+            if (movingPart && mirrored)
+            {
+                // BoxCollider does not support negative scale; a convex MeshCollider does.
+                MeshCollider collider = filter.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = filter.sharedMesh;
+                collider.convex = true;
+            }
+            else if (movingPart)
             {
                 BoxCollider collider = filter.gameObject.AddComponent<BoxCollider>();
                 collider.center = filter.sharedMesh.bounds.center;
@@ -240,7 +254,9 @@ public class CarClueInteraction : MonoBehaviour
     public bool InteractionBusy => collecting || inspecting || cameraMoving || cameraOwned || journalOpen || recordingVisible;
     public void CollectLakeNote(string text)
     {
-        RegisterEvidence("E2 - Lakeshore note", text);
+        const string log2 = "11:58 PM. A handwritten note near the water. She was trying to stop. No one else seems to be here.";
+        RegisterEvidence("E2 - Lakeshore note", log2 + "\n\n\"" + text + "\"");
+        ShowLog(log2);
         objective = "Find the recording inside the cabin.";
     }
 
@@ -351,7 +367,7 @@ public class CarClueInteraction : MonoBehaviour
             phone.position += InspectionPosition(inspectionCamera) - bounds.center;
         }
         inspecting = true;
-        message = "E / Esc - Keep phone and close";
+        message = null;
     }
 
     private Vector3 InspectionPosition(Camera camera)
@@ -449,7 +465,9 @@ public class CarClueInteraction : MonoBehaviour
 
     public void CollectCassetteEvidence(string transcript)
     {
-        RegisterEvidence("E3 - Cassette", transcript);
+        const string log3 = "12:20 AM. She wanted to come here. That's what I don't understand. I can hear something outside the cabin.";
+        RegisterEvidence("E3 - Cassette", log3 + "\n\n" + transcript);
+        ShowLog(log3);
         objective = HasAllEvidence ? "All three clues recovered. Stay alert." : "Find the remaining clues.";
     }
 
@@ -567,10 +585,19 @@ public class CarClueInteraction : MonoBehaviour
                 DrawInvestigationJournal();
                 return;
             }
-            JournalFill(new Rect(32, 30, 300, 80), new Color(.045f, .065f, .06f, .92f));
-            JournalFill(new Rect(32, 30, 3, 80), new Color(.72f, .59f, .35f));
-            GUI.Label(new Rect(48, 41, 265, 20), "[ J ]  CASE JOURNAL     " + evidence.Count + " / 3", JournalText(14, JournalPaper, true));
-            GUI.Label(new Rect(48, 66, 265, 40), objective, JournalText(16, Color.white));
+            JournalFill(new Rect(32, 30, 360, 104), new Color(.045f, .065f, .06f, .92f));
+            JournalFill(new Rect(32, 30, 4, 104), new Color(.72f, .59f, .35f));
+            GUI.Label(new Rect(50, 40, 330, 26), "[ J ]  CASE JOURNAL     " + evidence.Count + " / 3", JournalText(18, JournalPaper, true));
+            GUI.Label(new Rect(50, 70, 330, 58), objective, JournalText(20, Color.white));
+            if (!string.IsNullOrEmpty(logText) && Time.time < logUntil)
+            {
+                JournalFill(new Rect(410, 30, 600, 124), new Color(.045f, .065f, .06f, .92f));
+                JournalFill(new Rect(410, 30, 4, 124), new Color(.72f, .59f, .35f));
+                GUIStyle logStyle = JournalText(20, Color.white);
+                logStyle.fontStyle = FontStyle.Italic;
+                GUI.Label(new Rect(428, 40, 566, 80), logText, logStyle);
+                GUI.Label(new Rect(428, 124, 566, 24), "[ J ]  Case journal updated", JournalText(16, JournalPaper, true));
+            }
             if (doorView && !collecting && !cameraMoving)
             {
                 JournalFill(new Rect(350, 620, 580, 64), new Color(.045f, .065f, .06f, .94f));
@@ -578,7 +605,12 @@ public class CarClueInteraction : MonoBehaviour
                 GUI.Label(new Rect(660, 639, 260, 30), "[ S ]  Return to player", JournalText(20, JournalPaper));
             }
             if (inspecting)
-                GUI.Label(new Rect(460, 635, 400, 36), "[ E ] Play recording    [ S / Esc ] Put away", JournalText(20, JournalPaper, true));
+            {
+                JournalFill(new Rect(340, 628, 600, 48), new Color(.045f, .065f, .06f, .94f));
+                GUIStyle inspectPrompt = JournalText(20, JournalPaper, true);
+                inspectPrompt.alignment = TextAnchor.MiddleCenter;
+                GUI.Label(new Rect(340, 634, 600, 36), "[ E ] Play recording      [ S / Esc ] Put away", inspectPrompt);
+            }
             if (!string.IsNullOrEmpty(message))
             {
                 JournalFill(new Rect(430, 632, 420, 46), new Color(.045f, .065f, .06f, .94f));

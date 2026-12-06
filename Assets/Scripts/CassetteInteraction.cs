@@ -38,13 +38,12 @@ public class CassetteInteraction : MonoBehaviour
 
     private int playbackSession;
 
-    private string transcript =
-        "I don't know if anyone will find this...\n\n" +
-        "I thought I was alone in the forest. But something has been following me.\n\n" +
-        "I can hear it outside the cabin... sometimes it sounds like footsteps, " +
-        "sometimes... like it's calling my name.\n\n" +
-        "If you're listening to this, please... don't stay here.\n\n" +
-        "It knows you're here.";
+     private string transcript =
+        "I was driven by curiosity.\n\n" +
+        "Every night, I followed the whispers a little deeper.\n\n" +
+        "Tonight, one of them said my name.\n\n" +
+        "It doesn't feel like fear anymore. It feels like home.\n\n" +
+        "They're waiting in the pines. I'm going to them.";
 
     // UI Textures
     private Texture2D panelTexture;
@@ -146,7 +145,7 @@ public class CassetteInteraction : MonoBehaviour
         // Transcript Text Style
         textStyle = new GUIStyle(GUI.skin.label)
         {
-            fontSize = 18,
+            fontSize = 24,
             fontStyle = FontStyle.Normal,
             alignment = TextAnchor.UpperLeft,
             wordWrap = true,
