@@ -15,9 +15,9 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.9292453, g: 0.95911235, b: 1, a: 1}
-  m_FogMode: 2
-  m_FogDensity: 0.0005
+  m_FogColor: {r: 0.101960786, g: 0.13333334, b: 0.2, a: 1}
+  m_FogMode: 3
+  m_FogDensity: 0.015
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
   m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
