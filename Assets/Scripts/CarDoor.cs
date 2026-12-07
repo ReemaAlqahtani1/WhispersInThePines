@@ -1,4 +1,6 @@
+
 using UnityEngine;
+using UnityEngine.Audio;
 
 public class CarDoor : MonoBehaviour
 {
@@ -18,13 +20,16 @@ public class CarDoor : MonoBehaviour
     public float speed = 100f;
 
     public bool IsOpen => isOpen;
-    public bool IsMoving => hinge != null && Mathf.Abs(currentAngle - (isOpen ? openAngle : 0f)) > 0.5f;
+    public bool IsMoving => hinge != null &&
+        Mathf.Abs(currentAngle - (isOpen ? openAngle : 0f)) > 0.5f;
     public bool IsFullyOpen => hinge != null && isOpen && !IsMoving;
 
     [Header("Door audio")]
     public AudioClip openDoorSound;
     public AudioClip closeDoorSound;
     [Range(0f, 1f)] public float doorVolume = 0.8f;
+    public AudioMixerGroup sfxMixerGroup;
+
     private AudioSource doorAudio;
 
     private Transform hinge;
@@ -44,11 +49,11 @@ public class CarDoor : MonoBehaviour
             return;
         }
 
-        // Create the rotation point at the marker's position.
         hinge = new GameObject("RuntimeDoorHinge").transform;
         hinge.SetParent(transform, false);
         hinge.position = hingePoint.position;
         hinge.localRotation = Quaternion.identity;
+
         doorAudio = hinge.gameObject.AddComponent<AudioSource>();
         doorAudio.playOnAwake = false;
         doorAudio.loop = false;
@@ -58,7 +63,9 @@ public class CarDoor : MonoBehaviour
         doorAudio.maxDistance = 15f;
         doorAudio.dopplerLevel = 0f;
 
-        // Keep each part in its original position when parenting.
+        // Route door sounds through the SFX mixer group.
+        doorAudio.outputAudioMixerGroup = sfxMixerGroup;
+
         AttachPart(outerDoor);
         AttachPart(interiorPanel);
         AttachPart(windowGlass);
@@ -77,7 +84,6 @@ public class CarDoor : MonoBehaviour
         if (part == null)
             return;
 
-        // Prevent accidentally parenting the whole car to its hinge.
         if (part == transform || hinge.IsChildOf(part))
         {
             Debug.LogWarning(
@@ -104,7 +110,6 @@ public class CarDoor : MonoBehaviour
             Mathf.Max(0f, speed) * Time.deltaTime
         );
 
-        // Rotate around the car's local vertical axis.
         hinge.localRotation =
             Quaternion.AngleAxis(currentAngle, Vector3.up);
     }
@@ -115,7 +120,9 @@ public class CarDoor : MonoBehaviour
             return;
 
         isOpen = !isOpen;
+
         AudioClip clip = isOpen ? openDoorSound : closeDoorSound;
+
         if (doorAudio != null && clip != null)
         {
             doorAudio.Stop();

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Video;
 using UnityEngine.InputSystem;
+using UnityEngine.Audio;
 
 // One owner of the E key for this car: opening and pickup cannot fire together.
 public class CarClueInteraction : MonoBehaviour
@@ -28,6 +29,8 @@ public class CarClueInteraction : MonoBehaviour
     private bool cameraMoving;
     private bool journalOpen;
     private VideoPlayer recordingPlayer;
+    private AudioSource recordingAudioSource;
+    private GameObject recordingAudioObject;
     private bool recordingVisible;
     private bool recordingWatched;
     private float recordingStarted;
@@ -41,7 +44,18 @@ public class CarClueInteraction : MonoBehaviour
             recordingPlayer.playOnAwake = false;
             recordingPlayer.isLooping = false;
             recordingPlayer.renderMode = VideoRenderMode.APIOnly;
-            recordingPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
+            recordingPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
+            recordingAudioObject = new GameObject("Phone Recording Audio");
+            recordingAudioObject.transform.SetParent(transform, false);
+            recordingAudioSource = recordingAudioObject.AddComponent<AudioSource>();
+            recordingAudioSource.playOnAwake = false;
+            recordingAudioSource.loop = false;
+            recordingAudioSource.spatialBlend = 0f;
+            recordingAudioSource.volume = 1f;
+            recordingAudioSource.outputAudioMixerGroup = sfxMixerGroup;
+            recordingPlayer.controlledAudioTrackCount = 1;
+            recordingPlayer.EnableAudioTrack(0, true);
+            recordingPlayer.SetTargetAudioSource(0, recordingAudioSource);
             recordingPlayer.url = System.IO.Path.Combine(Application.streamingAssetsPath, "PhoneRecording.mp4");
             recordingPlayer.prepareCompleted += OnRecordingPrepared;
             recordingPlayer.loopPointReached += OnRecordingFinished;
@@ -91,6 +105,8 @@ public class CarClueInteraction : MonoBehaviour
     private readonly System.Collections.Generic.Dictionary<string, string> evidence = new System.Collections.Generic.Dictionary<string, string>();
     private string objective = "Investigate the car.";
     private Vector2 journalScroll;
+    [Header("Audio Mixer")]
+    [SerializeField] private AudioMixerGroup sfxMixerGroup;
     private AudioSource notification;
     private AudioClip notificationClip;
     private bool inspecting;
@@ -144,6 +160,7 @@ public class CarClueInteraction : MonoBehaviour
         notification.maxDistance = 6f;
         notification.volume = 0.6f;
         notification.loop = true;
+        notification.outputAudioMixerGroup = sfxMixerGroup;
         CreateScreenGlow();
         // Two muffled motor bursts with a little rattle, rather than a musical ringtone.
         const int sampleRate = 22050;
@@ -536,6 +553,7 @@ public class CarClueInteraction : MonoBehaviour
         if (screenMesh != null) Destroy(screenMesh);
         if (notificationClip != null) Destroy(notificationClip);
         if (notification != null) Destroy(notification.gameObject);
+        if (recordingAudioObject != null) Destroy(recordingAudioObject);
     }
 
     private string selectedEvidence;
