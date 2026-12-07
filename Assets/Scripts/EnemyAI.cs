@@ -49,6 +49,135 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] private bool gameplayActive = false;
     [SerializeField] private UnityEvent onPlayerCaught;
 
+    [Header("Return-to-car encounter")]
+    [SerializeField] private float exitGraceSeconds = 4f;
+    [SerializeField] private float distanceBeforeReveal = 8f;
+    [SerializeField] private float revealDistanceBehind = 10f;
+    [SerializeField] private float escapeChaseSpeed = 4.5f;
+    [SerializeField] private float finalChasePathLength = 150f;
+    [SerializeField] private UnityEvent onReturnToCar;
+    [SerializeField] private UnityEvent onEscapeChaseStarted;
+
+    private bool returnArmed;
+    private bool waitingToReveal;
+    private bool escapeChase;
+    private bool encounterStopped;
+    private float revealTimer;
+    private float nextRevealAttempt;
+    private GUIStyle objectiveStyle;
+    private EscapeZone escapeZone;
+
+    private void OnEnable() => CabinExitCheckpoint.OnCheckpointSaved += BeginExitGrace;
+    private void OnDisable() => CabinExitCheckpoint.OnCheckpointSaved -= BeginExitGrace;
+
+    public void ArmReturnToCar()
+    {
+        if (returnArmed) return;
+        returnArmed = true;
+        encounterStopped = false;
+        gameplayActive = false;
+        SetEnemyVisible(false);
+        if (agent != null && agent.isOnNavMesh) agent.isStopped = true;
+        onReturnToCar?.Invoke();
+        if (CabinExitCheckpoint.HasCheckpoint) BeginExitGrace();
+    }
+
+    private void BeginExitGrace()
+    {
+        if (!returnArmed || waitingToReveal || escapeChase) return;
+        waitingToReveal = true;
+        revealTimer = 0f;
+        nextRevealAttempt = 0f;
+    }
+
+    public bool RetryReturnToCar()
+    {
+        if (!returnArmed) return false;
+        encounterStopped = false;
+        gameplayActive = false;
+        waitingToReveal = false;
+        escapeChase = false;
+        hasCaughtPlayer = false;
+        hasChasedPlayer = false;
+        HasEscaped = false;
+        hasNoise = false;
+        currentState = EnemyState.Patrol;
+        attackTimer = 0f;
+        SetEnemyVisible(false);
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.ResetPath();
+        }
+        if (animator != null) animator.ResetTrigger(attackTrigger);
+        BeginExitGrace();
+        return true;
+    }
+
+    private void UpdateExitGrace()
+    {
+        if (player == null || agent == null || !agent.enabled) return;
+        revealTimer += Time.deltaTime;
+        Vector3 travelled = player.position - CabinExitCheckpoint.SavedPlayerPosition;
+        travelled.y = 0f;
+        if (revealTimer < exitGraceSeconds || travelled.magnitude < distanceBeforeReveal
+            || Time.time < nextRevealAttempt) return;
+
+        nextRevealAttempt = Time.time + 1f;
+        if (escapeZone == null) escapeZone = FindFirstObjectByType<EscapeZone>();
+        if (escapeZone == null) return;
+        // The actual level is over 300 metres long. Save the pursuit for
+        // the final section rather than chasing throughout the entire return.
+        if (!NavMesh.SamplePosition(player.position, out NavMeshHit routeStart, 3f, agent.areaMask)
+            || !NavMesh.SamplePosition(escapeZone.transform.position, out NavMeshHit routeEnd,
+                6f, agent.areaMask)) return;
+        NavMeshPath returnPath = new NavMeshPath();
+        if (!NavMesh.CalculatePath(routeStart.position, routeEnd.position, agent.areaMask, returnPath)
+            || returnPath.status != NavMeshPathStatus.PathComplete) return;
+        float remaining = 0f;
+        Vector3[] corners = returnPath.corners;
+        for (int i = 1; i < corners.Length; i++)
+            remaining += Vector3.Distance(corners[i - 1], corners[i]);
+        // Do not spring a late surprise if the route only becomes valid at the car.
+        if (remaining > finalChasePathLength || remaining < 20f) return;
+        Vector3 forward = Vector3.ProjectOnPlane(player.forward, Vector3.up).normalized;
+        Vector3 desired = player.position - forward * revealDistanceBehind;
+        // Fail visibly and retry, rather than spawning off the baked walkable area.
+        if (!NavMesh.SamplePosition(desired, out NavMeshHit spawn, 4f, agent.areaMask)
+            || Vector3.Distance(spawn.position, player.position) < 6f
+            || !NavMesh.SamplePosition(player.position, out NavMeshHit target, 3f, agent.areaMask))
+        {
+            Debug.LogWarning("Escape reveal needs a walkable point behind the player.", this);
+            return;
+        }
+        NavMeshPath path = new NavMeshPath();
+        if (!NavMesh.CalculatePath(spawn.position, target.position, agent.areaMask, path)
+            || path.status != NavMeshPathStatus.PathComplete) return;
+        if (!agent.Warp(spawn.position)) return;
+
+        transform.rotation = Quaternion.LookRotation(forward);
+        waitingToReveal = false;
+        escapeChase = true;
+        hasStarted = true;
+        gameplayActive = true;
+        SetEnemyVisible(true);
+        StartChase();
+        onEscapeChaseStarted?.Invoke();
+    }
+
+    private void OnGUI()
+    {
+        if (!returnArmed || encounterStopped || hasCaughtPlayer || (!gameplayActive && !waitingToReveal
+            && hasStarted)) return;
+        if (objectiveStyle == null)
+            objectiveStyle = new GUIStyle(GUI.skin.box)
+            { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+        objectiveStyle.fontSize = Mathf.Clamp(Screen.height / 38, 16, 28);
+        string message = escapeChase ? "RUN — Reach Nora's car!" : "Return to Nora's car";
+        GUI.Box(new Rect(Screen.width * 0.25f, 24f, Screen.width * 0.5f, 48f),
+            message, objectiveStyle);
+    }
+
     private NavMeshAgent agent;
     private Renderer[] enemyRenderers;
 
@@ -92,7 +221,7 @@ public class EnemyAI : MonoBehaviour
     {
         gameplayActive = false;
 
-        if (agent != null)
+        if (agent != null && agent.isOnNavMesh)
             agent.isStopped = true;
 
         SetEnemyVisible(false);
@@ -100,6 +229,7 @@ public class EnemyAI : MonoBehaviour
 
     private void Update()
     {
+        if (waitingToReveal && !hasCaughtPlayer) UpdateExitGrace();
         if (!gameplayActive || hasCaughtPlayer)
             return;
 
@@ -314,12 +444,26 @@ public class EnemyAI : MonoBehaviour
         lastKnownPlayerPosition = player.position;
 
         agent.isStopped = false;
-        agent.speed = chaseSpeed;
+        agent.speed = escapeChase ? escapeChaseSpeed : chaseSpeed;
     }
 
     private void UpdateChase()
     {
-        agent.speed = chaseSpeed;
+        if (escapeChase && player != null)
+        {
+            agent.speed = escapeChaseSpeed;
+            lastKnownPlayerPosition = player.position;
+            if (Vector3.Distance(transform.position, player.position) <= attackRange
+                && HasLineOfSight(player.position + Vector3.up))
+            {
+                StartAttack();
+                return;
+            }
+            agent.isStopped = false;
+            agent.SetDestination(player.position);
+            return;
+        }
+        agent.speed = escapeChase ? escapeChaseSpeed : chaseSpeed;
 
         if (player == null)
         {
@@ -355,6 +499,11 @@ public class EnemyAI : MonoBehaviour
 
     private void StartSearch()
     {
+        if (escapeChase && player != null)
+        {
+            StartChase();
+            return;
+        }
         currentState = EnemyState.Search;
 
         searchTimer = 0f;
@@ -495,11 +644,16 @@ public class EnemyAI : MonoBehaviour
     public void SetGameplayActive(bool active)
     {
         gameplayActive = active;
+        if (!active)
+        {
+            waitingToReveal = false;
+            encounterStopped = true;
+        }
 
-        if (!active && agent != null)
+        if (!active && agent != null && agent.isOnNavMesh)
             agent.isStopped = true;
 
-        if (active && agent != null && !hasCaughtPlayer)
+        if (active && agent != null && agent.isOnNavMesh && !hasCaughtPlayer)
             agent.isStopped = false;
     }
 

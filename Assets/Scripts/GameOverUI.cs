@@ -58,14 +58,15 @@ public class GameOverUI : MonoBehaviour
 
         CabinExitCheckpoint.RestorePlayer(player);
 
-        NavMeshAgent agent = enemy.GetComponent<NavMeshAgent>();
-
-        if (agent != null)
-            agent.Warp(enemyStartPosition);
-
-        enemy.transform.rotation = enemyStartRotation;
-        enemy.ResetEnemy();
-        enemy.SetGameplayActive(true);
+        // Keep the completed clues and replay only the escape setup.
+        if (!enemy.RetryReturnToCar())
+        {
+            NavMeshAgent agent = enemy.GetComponent<NavMeshAgent>();
+            if (agent != null && agent.enabled) agent.Warp(enemyStartPosition);
+            enemy.transform.rotation = enemyStartRotation;
+            enemy.ResetEnemy();
+            enemy.SetGameplayActive(true);
+        }
 
         if (playerController != null)
             playerController.enabled = true;
