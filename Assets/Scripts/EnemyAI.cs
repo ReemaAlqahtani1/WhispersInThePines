@@ -66,6 +66,13 @@ public class EnemyAI : MonoBehaviour
     private float nextRevealAttempt;
     private GUIStyle objectiveStyle;
     private EscapeZone escapeZone;
+    [SerializeField] private string encounterStatus = "Waiting for cassette";
+    private void SetEncounterStatus(string value)
+    {
+        if (encounterStatus == value) return;
+        encounterStatus = value;
+        Debug.Log("Escape: " + value, this);
+    }
 
     private void OnEnable() => CabinExitCheckpoint.OnCheckpointSaved += BeginExitGrace;
     private void OnDisable() => CabinExitCheckpoint.OnCheckpointSaved -= BeginExitGrace;
@@ -74,6 +81,7 @@ public class EnemyAI : MonoBehaviour
     {
         if (returnArmed) return;
         returnArmed = true;
+        SetEncounterStatus("Cassette complete; waiting for exit checkpoint");
         encounterStopped = false;
         gameplayActive = false;
         SetEnemyVisible(false);
@@ -86,6 +94,7 @@ public class EnemyAI : MonoBehaviour
     {
         if (!returnArmed || waitingToReveal || escapeChase) return;
         waitingToReveal = true;
+        SetEncounterStatus("Checkpoint saved; return towards Nora's car");
         revealTimer = 0f;
         nextRevealAttempt = 0f;
     }
@@ -125,21 +134,38 @@ public class EnemyAI : MonoBehaviour
 
         nextRevealAttempt = Time.time + 1f;
         if (escapeZone == null) escapeZone = FindFirstObjectByType<EscapeZone>();
-        if (escapeZone == null) return;
+        if (escapeZone == null)
+        {
+            SetEncounterStatus("Blocked: EscapeZone is missing");
+            return;
+        }
         // The actual level is over 300 metres long. Save the pursuit for
         // the final section rather than chasing throughout the entire return.
-        if (!NavMesh.SamplePosition(player.position, out NavMeshHit routeStart, 3f, agent.areaMask)
-            || !NavMesh.SamplePosition(escapeZone.transform.position, out NavMeshHit routeEnd,
-                6f, agent.areaMask)) return;
-        NavMeshPath returnPath = new NavMeshPath();
-        if (!NavMesh.CalculatePath(routeStart.position, routeEnd.position, agent.areaMask, returnPath)
-            || returnPath.status != NavMeshPathStatus.PathComplete) return;
-        float remaining = 0f;
-        Vector3[] corners = returnPath.corners;
-        for (int i = 1; i < corners.Length; i++)
-            remaining += Vector3.Distance(corners[i - 1], corners[i]);
-        // Do not spring a late surprise if the route only becomes valid at the car.
-        if (remaining > finalChasePathLength || remaining < 20f) return;
+        Vector3 toCar = escapeZone.transform.position - player.position;
+        toCar.y = 0f;
+        float remaining = toCar.magnitude;
+        // Use path length when available. A missing full route to the car
+        // must not silently block a valid local chase on the return trail.
+        if (NavMesh.SamplePosition(player.position, out NavMeshHit routeStart, 3f, agent.areaMask)
+            && NavMesh.SamplePosition(escapeZone.transform.position, out NavMeshHit routeEnd,
+                6f, agent.areaMask))
+        {
+            NavMeshPath returnPath = new NavMeshPath();
+            if (NavMesh.CalculatePath(routeStart.position, routeEnd.position, agent.areaMask, returnPath)
+                && returnPath.status == NavMeshPathStatus.PathComplete)
+            {
+                remaining = 0f;
+                Vector3[] corners = returnPath.corners;
+                for (int i = 1; i < corners.Length; i++)
+                    remaining += Vector3.Distance(corners[i - 1], corners[i]);
+            }
+        }
+        if (remaining > finalChasePathLength)
+        {
+            SetEncounterStatus("Waiting until the final 150m of the return route");
+            return;
+        }
+        if (remaining < 20f) return;
         Vector3 forward = Vector3.ProjectOnPlane(player.forward, Vector3.up).normalized;
         Vector3 desired = player.position - forward * revealDistanceBehind;
         // Fail visibly and retry, rather than spawning off the baked walkable area.
@@ -147,13 +173,22 @@ public class EnemyAI : MonoBehaviour
             || Vector3.Distance(spawn.position, player.position) < 6f
             || !NavMesh.SamplePosition(player.position, out NavMeshHit target, 3f, agent.areaMask))
         {
-            Debug.LogWarning("Escape reveal needs a walkable point behind the player.", this);
+            SetEncounterStatus("Blocked: no safe NavMesh spawn behind the player");
             return;
         }
         NavMeshPath path = new NavMeshPath();
         if (!NavMesh.CalculatePath(spawn.position, target.position, agent.areaMask, path)
-            || path.status != NavMeshPathStatus.PathComplete) return;
-        if (!agent.Warp(spawn.position)) return;
+            || path.status != NavMeshPathStatus.PathComplete)
+        {
+            SetEncounterStatus("Blocked: spawn has no complete NavMesh path to player");
+            return;
+        }
+        if (!agent.Warp(spawn.position))
+        {
+            SetEncounterStatus("Blocked: NavMeshAgent could not move to spawn");
+            return;
+        }
+        SetEncounterStatus("Chasing player");
 
         transform.rotation = Quaternion.LookRotation(forward);
         waitingToReveal = false;
