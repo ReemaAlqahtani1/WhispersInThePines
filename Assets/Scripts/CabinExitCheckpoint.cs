@@ -12,6 +12,35 @@ public class CabinExitCheckpoint : MonoBehaviour
 
     private bool isArmed;
     private bool checkpointSaved;
+    private InvestigatorController trackedPlayer;
+    private BoxCollider exitZone;
+    private Vector3 armedPosition;
+
+    private void Update()
+    {
+        if (!isArmed || checkpointSaved || trackedPlayer == null) return;
+        // Check geometry directly as well as physics callbacks: a missed
+        // trigger must not block the encounter and Retry forever.
+        if (exitZone != null && exitZone.enabled)
+        {
+            Vector3 local = exitZone.transform.InverseTransformPoint(
+                trackedPlayer.transform.position + Vector3.up) - exitZone.center;
+            Vector3 half = exitZone.size * 0.5f;
+            if (Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y
+                && Mathf.Abs(local.z) <= half.z)
+            {
+                SaveCheckpoint(trackedPlayer.transform);
+                return;
+            }
+        }
+        Vector3 moved = trackedPlayer.transform.position - armedPosition;
+        moved.y = 0f;
+        if (moved.sqrMagnitude >= 144f)
+        {
+            Debug.Log("Exit trigger bypassed; saving return checkpoint after 12m of travel.", this);
+            SaveCheckpoint(trackedPlayer.transform);
+        }
+    }
 
     private void Awake()
     {
@@ -22,7 +51,15 @@ public class CabinExitCheckpoint : MonoBehaviour
     // Called after the full recording, or when its transcript is closed.
     public void ArmCheckpoint()
     {
-        if (checkpointSaved) return;
+        if (checkpointSaved || isArmed) return;
+        trackedPlayer = FindFirstObjectByType<InvestigatorController>();
+        exitZone = GetComponent<BoxCollider>();
+        if (trackedPlayer == null)
+        {
+            Debug.LogError("Cannot arm exit checkpoint: investigator is missing.", this);
+            return;
+        }
+        armedPosition = trackedPlayer.transform.position;
         isArmed = true;
         Debug.Log("Cabin exit checkpoint is armed.");
     }
