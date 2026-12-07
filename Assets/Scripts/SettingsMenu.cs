@@ -2,7 +2,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Audio;
-using UnityEngine.InputSystem;
 
 public class SettingsMenu : MonoBehaviour
 {
@@ -25,33 +24,26 @@ public class SettingsMenu : MonoBehaviour
     private const string MusicParameter = "MusicVolume";
     private const string SFXParameter = "SFXVolume";
 
-    private bool isSettingsOpen;
-
     private void Start()
     {
         LoadSettings();
 
         settingsWindow.SetActive(false);
-        isSettingsOpen = false;
 
         musicSlider.onValueChanged.AddListener(SetMusicVolume);
         sfxSlider.onValueChanged.AddListener(SetSFXVolume);
         rainToggle.onValueChanged.AddListener(SetRain);
     }
 
-    private void Update()
+    // Called by PauseMenu
+    public void OpenSettings()
     {
-        if (Keyboard.current != null &&
-            Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            ToggleSettings();
-        }
+        settingsWindow.SetActive(true);
     }
 
-    private void ToggleSettings()
+    public void CloseSettings()
     {
-        isSettingsOpen = !isSettingsOpen;
-        settingsWindow.SetActive(isSettingsOpen);
+        settingsWindow.SetActive(false);
     }
 
     private void SetMusicVolume(float value)
@@ -82,9 +74,7 @@ public class SettingsMenu : MonoBehaviour
     private void SetRain(bool enabled)
     {
         if (rainObject != null)
-        {
             rainObject.SetActive(enabled);
-        }
 
         PlayerPrefs.SetInt(RainKey, enabled ? 1 : 0);
         PlayerPrefs.Save();
@@ -104,9 +94,7 @@ public class SettingsMenu : MonoBehaviour
         SetMixerVolume(SFXParameter, sfxValue);
 
         if (rainObject != null)
-        {
             rainObject.SetActive(rainEnabled);
-        }
     }
 
     private void OnDestroy()
