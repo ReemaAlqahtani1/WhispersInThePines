@@ -14,7 +14,7 @@ public class SettingsMenu : MonoBehaviour
     [Header("Audio Mixer")]
     [SerializeField] private AudioMixer audioMixer;
 
-    [Header("Rain System (Optional)")]
+    [Header("Rain System")]
     [SerializeField] private GameObject rainObject;
 
     private const string MusicKey = "MusicVolume";
@@ -35,7 +35,6 @@ public class SettingsMenu : MonoBehaviour
         rainToggle.onValueChanged.AddListener(SetRain);
     }
 
-    // Called by PauseMenu
     public void OpenSettings()
     {
         settingsWindow.SetActive(true);
@@ -74,7 +73,9 @@ public class SettingsMenu : MonoBehaviour
     private void SetRain(bool enabled)
     {
         if (rainObject != null)
+        {
             rainObject.SetActive(enabled);
+        }
 
         PlayerPrefs.SetInt(RainKey, enabled ? 1 : 0);
         PlayerPrefs.Save();
@@ -84,6 +85,8 @@ public class SettingsMenu : MonoBehaviour
     {
         float musicValue = PlayerPrefs.GetFloat(MusicKey, 100f);
         float sfxValue = PlayerPrefs.GetFloat(SFXKey, 100f);
+
+        // Rain is ON by default for new players
         bool rainEnabled = PlayerPrefs.GetInt(RainKey, 1) == 1;
 
         musicSlider.SetValueWithoutNotify(musicValue);
@@ -94,7 +97,9 @@ public class SettingsMenu : MonoBehaviour
         SetMixerVolume(SFXParameter, sfxValue);
 
         if (rainObject != null)
+        {
             rainObject.SetActive(rainEnabled);
+        }
     }
 
     private void OnDestroy()
