@@ -13,22 +13,34 @@ public class CabinExitCheckpoint : MonoBehaviour
     private bool isArmed;
     private bool checkpointSaved;
 
-    // Called after the E3 transcript is closed.
+    private void Awake()
+    {
+        // A new scene must not inherit a checkpoint from a previous run.
+        ResetCheckpoint();
+    }
+
+    // Called after the full recording, or when its transcript is closed.
     public void ArmCheckpoint()
     {
+        if (checkpointSaved) return;
         isArmed = true;
         Debug.Log("Cabin exit checkpoint is armed.");
     }
 
-    private void OnTriggerEnter(Collider other)
+    private void OnTriggerEnter(Collider other) => TrySaveCheckpoint(other);
+
+    // Also handles a player already overlapping the exit when E3 finishes.
+    private void OnTriggerStay(Collider other) => TrySaveCheckpoint(other);
+
+    private void TrySaveCheckpoint(Collider other)
     {
         if (!isArmed || checkpointSaved)
             return;
 
-        if (!other.CompareTag("Player"))
-            return;
+        InvestigatorController controller = other.GetComponentInParent<InvestigatorController>();
+        if (controller == null || !controller.CompareTag("Player")) return;
 
-        SaveCheckpoint(other.transform);
+        SaveCheckpoint(controller.transform);
     }
 
     private void SaveCheckpoint(Transform player)

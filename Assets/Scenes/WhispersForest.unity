@@ -1206,6 +1206,17 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  exitGraceSeconds: 4
+  distanceBeforeReveal: 8
+  revealDistanceBehind: 10
+  escapeChaseSpeed: 4.5
+  finalChasePathLength: 150
+  onReturnToCar:
+    m_PersistentCalls:
+      m_Calls: []
+  onEscapeChaseStarted:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!195 &112756577
 NavMeshAgent:
   m_ObjectHideFlags: 0

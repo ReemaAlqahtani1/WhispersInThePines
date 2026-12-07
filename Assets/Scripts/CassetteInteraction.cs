@@ -249,12 +249,6 @@ public class CassetteInteraction : MonoBehaviour
                 audioSource.time = 0f;
                 audioSource.Play();
 
-                // Activate Enemy Only on First Playback
-                if (!enemyStarted && enemy != null)
-                {
-                    enemy.ActivateFromCassette();
-                    enemyStarted = true;
-                }
 
                 playbackSession++;
 
@@ -314,6 +308,15 @@ public class CassetteInteraction : MonoBehaviour
             hasListened = true;
             CarClueInteraction journal = FindFirstObjectByType<CarClueInteraction>();
             if (journal != null) journal.CollectCassetteEvidence(transcript);
+
+            // Finishing the recording arms the exit, even if the player
+            // never opens the optional transcript. Replays do not restart it.
+            if (!enemyStarted)
+            {
+                if (enemy != null) enemy.ArmReturnToCar();
+                if (checkpoint != null) checkpoint.ArmCheckpoint();
+                enemyStarted = true;
+            }
 
             Debug.Log("Cassette playback completed.");
         }
