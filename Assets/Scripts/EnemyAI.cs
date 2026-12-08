@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Events;
@@ -54,6 +53,27 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] private float distanceBeforeReveal = 8f;
     [SerializeField] private float revealDistanceBehind = 10f;
     [SerializeField] private float escapeChaseSpeed = 4.5f;
+
+    [Header("Cabin Reveal + Stalk (#30)")]
+    [Tooltip("When the player leaves the cabin, the enemy appears this far in front of them.")]
+    [SerializeField] private float revealAheadDistance = 7f;
+    [SerializeField] private float stareSeconds = 2f;
+    [Tooltip("Slow follow from the cabin. Player walk speed is 3.")]
+    [SerializeField] private float stalkSpeed = 2.8f;
+    [Tooltip("Run speed in the final stretch. Player run speed is 6.")]
+    [SerializeField] private float finalChaseSpeed = 5.3f;
+    [Tooltip("If the player gets this far ahead (e.g. by running), the enemy reappears behind them.")]
+    [SerializeField] private float catchUpDistance = 25f;
+    [Tooltip("How far behind the player it reappears while following from the cabin.")]
+    [SerializeField] private float catchUpBehindStalk = 12f;
+    [Tooltip("How far behind the player it reappears in the final stretch.")]
+    [SerializeField] private float catchUpBehindFinal = 9f;
+    [SerializeField] private float catchUpCooldown = 4f;
+    private float nextCatchUp;
+    private bool staring;
+    private bool stalking;
+    private float nextRouteCheck;
+    private Coroutine revealRoutine;
     [SerializeField] private float finalChasePathLength = 150f;
     [SerializeField] private UnityEvent onReturnToCar;
     [SerializeField] private UnityEvent onEscapeChaseStarted;
@@ -92,6 +112,175 @@ public class EnemyAI : MonoBehaviour
 
     private void BeginExitGrace()
     {
+        if (!returnArmed || waitingToReveal || escapeChase || staring) return;
+        if (revealRoutine != null) StopCoroutine(revealRoutine);
+        revealRoutine = StartCoroutine(RevealOutsideCabin());
+    }
+
+    // #30: the enemy appears in front of the player outside the cabin,
+    // stares for a moment, then follows slowly. In the final stretch it runs.
+    private System.Collections.IEnumerator RevealOutsideCabin()
+    {
+        yield return null; // let the checkpoint finish moving the player
+        if (player == null || agent == null || !agent.enabled) { BeginOldExitGrace(); yield break; }
+
+        Vector3 spotPos;
+        if (!TryPointOnRoute(revealAheadDistance, out spotPos) || !agent.Warp(spotPos))
+        {
+            SetEncounterStatus("Reveal spot not found; using the final-stretch chase only");
+            BeginOldExitGrace();
+            yield break;
+        }
+
+        Vector3 look = player.position - transform.position; look.y = 0f;
+        if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+        agent.isStopped = true;
+        staring = true;
+        hasStarted = true;
+        gameplayActive = false;
+        SetEnemyVisible(true);
+        SetEncounterStatus("Revealed outside the cabin; staring");
+
+        float t = 0f;
+        while (t < stareSeconds && !hasCaughtPlayer)
+        {
+            t += Time.deltaTime;
+            Vector3 face = player.position - transform.position; face.y = 0f;
+            if (face.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(face), Time.deltaTime * 4f);
+            yield return null;
+        }
+
+        // It vanishes for a moment, then comes back behind the player
+        // so it follows them instead of blocking the way to the car.
+        SetEnemyVisible(false);
+        yield return new WaitForSeconds(1.2f);
+        Vector3 behind;
+        if (TryPointBehindOnRoute(10f, out behind)) agent.Warp(behind);
+        SetEnemyVisible(true);
+
+        staring = false;
+        stalking = true;
+        escapeChase = true;
+        gameplayActive = true;
+        SetEncounterStatus("Stalking the player");
+        StartChase();
+        onEscapeChaseStarted?.Invoke();
+        revealRoutine = null;
+    }
+
+    // A point on the walkable route from the player towards Nora's car,
+    // 'distance' metres along it. Falls back to straight ahead.
+    private bool TryPointOnRoute(float distance, out Vector3 point)
+    {
+        point = Vector3.zero;
+        if (escapeZone == null) escapeZone = FindFirstObjectByType<EscapeZone>();
+        if (player == null) return false;
+        if (escapeZone != null
+            && NavMesh.SamplePosition(player.position, out NavMeshHit a, 3f, agent.areaMask)
+            && NavMesh.SamplePosition(escapeZone.transform.position, out NavMeshHit b, 6f, agent.areaMask))
+        {
+            NavMeshPath path = new NavMeshPath();
+            if (NavMesh.CalculatePath(a.position, b.position, agent.areaMask, path) && path.corners.Length > 1)
+            {
+                float left = distance;
+                for (int i = 1; i < path.corners.Length; i++)
+                {
+                    float seg = Vector3.Distance(path.corners[i - 1], path.corners[i]);
+                    if (seg >= left)
+                    {
+                        point = Vector3.Lerp(path.corners[i - 1], path.corners[i], left / seg);
+                        return true;
+                    }
+                    left -= seg;
+                }
+                point = path.corners[path.corners.Length - 1];
+                return true;
+            }
+        }
+        Vector3 forward = Vector3.ProjectOnPlane(player.forward, Vector3.up).normalized;
+        if (NavMesh.SamplePosition(player.position + forward * distance, out NavMeshHit spot, 4f, agent.areaMask)
+            && Vector3.Distance(spot.position, player.position) >= 4f)
+        {
+            point = spot.position;
+            return true;
+        }
+        return false;
+    }
+
+    // A point on the route a few metres behind the player (back towards the cabin).
+    private bool TryPointBehindOnRoute(float distance, out Vector3 point)
+    {
+        point = Vector3.zero;
+        if (player == null) return false;
+        if (CabinExitCheckpoint.HasCheckpoint
+            && Vector3.Distance(player.position, CabinExitCheckpoint.SavedPlayerPosition) > distance
+            && NavMesh.SamplePosition(player.position, out NavMeshHit a, 3f, agent.areaMask)
+            && NavMesh.SamplePosition(CabinExitCheckpoint.SavedPlayerPosition, out NavMeshHit b, 4f, agent.areaMask))
+        {
+            NavMeshPath path = new NavMeshPath();
+            if (NavMesh.CalculatePath(a.position, b.position, agent.areaMask, path) && path.corners.Length > 1)
+            {
+                float left = distance;
+                for (int i = 1; i < path.corners.Length; i++)
+                {
+                    float seg = Vector3.Distance(path.corners[i - 1], path.corners[i]);
+                    if (seg >= left) { point = Vector3.Lerp(path.corners[i - 1], path.corners[i], left / seg); return true; }
+                    left -= seg;
+                }
+            }
+        }
+        // Fallback: straight behind the player.
+        Vector3 back = -Vector3.ProjectOnPlane(player.forward, Vector3.up).normalized;
+        if (NavMesh.SamplePosition(player.position + back * distance, out NavMeshHit spot, 4f, agent.areaMask)
+            && Vector3.Distance(spot.position, player.position) >= 4f)
+        {
+            point = spot.position;
+            return true;
+        }
+        return false;
+    }
+
+    // If the enemy gets stuck on rocks while following, move it quietly
+    // back onto the route behind the player.
+    private float stuckTimer;
+    private void UnstickIfNeeded()
+    {
+        if (agent == null || player == null) return;
+        float dist = Vector3.Distance(transform.position, player.position);
+        bool notMoving = agent.velocity.sqrMagnitude < 0.04f;
+        stuckTimer = (notMoving && dist > 4f) ? stuckTimer + Time.deltaTime : 0f;
+        if (stuckTimer < 3f) return;
+        stuckTimer = 0f;
+        Vector3 p;
+        if (TryPointBehindOnRoute(12f, out p) && agent.Warp(p))
+        {
+            SetEncounterStatus("Was stuck; moved back onto the route");
+            agent.isStopped = false;
+            agent.SetDestination(player.position);
+        }
+    }
+
+    // Running away is faster than the enemy, so if the player pulls far ahead
+    // it quietly reappears on the route behind them. Keeps the pressure on.
+    private void CatchUpIfFar()
+    {
+        if (agent == null || player == null || Time.time < nextCatchUp) return;
+        if (Vector3.Distance(transform.position, player.position) < catchUpDistance) return;
+        nextCatchUp = Time.time + catchUpCooldown;
+        Vector3 p;
+        if (TryPointBehindOnRoute(stalking ? catchUpBehindStalk : catchUpBehindFinal, out p) && agent.Warp(p))
+        {
+            SetEncounterStatus("Fell behind; reappeared behind the player");
+            stuckTimer = 0f;
+            agent.isStopped = false;
+            agent.SetDestination(player.position);
+        }
+    }
+
+    // Reema's original behaviour (appear behind the player near the car).
+    private void BeginOldExitGrace()
+    {
         if (!returnArmed || waitingToReveal || escapeChase) return;
         waitingToReveal = true;
         SetEncounterStatus("Checkpoint saved; return towards Nora's car");
@@ -106,6 +295,9 @@ public class EnemyAI : MonoBehaviour
         gameplayActive = false;
         waitingToReveal = false;
         escapeChase = false;
+        staring = false;
+        stalking = false;
+        if (revealRoutine != null) { StopCoroutine(revealRoutine); revealRoutine = null; }
         hasCaughtPlayer = false;
         hasChasedPlayer = false;
         HasEscaped = false;
@@ -193,6 +385,7 @@ public class EnemyAI : MonoBehaviour
         transform.rotation = Quaternion.LookRotation(forward);
         waitingToReveal = false;
         escapeChase = true;
+        stalking = false;
         hasStarted = true;
         gameplayActive = true;
         SetEnemyVisible(true);
@@ -208,9 +401,10 @@ public class EnemyAI : MonoBehaviour
             objectiveStyle = new GUIStyle(GUI.skin.box)
             { alignment = TextAnchor.MiddleCenter, wordWrap = true };
         objectiveStyle.fontSize = Mathf.Clamp(Screen.height / 38, 16, 28);
-        string message = escapeChase ? "RUN — Reach Nora's car!" : "Return to Nora's car";
-        GUI.Box(new Rect(Screen.width * 0.25f, 24f, Screen.width * 0.5f, 48f),
-            message, objectiveStyle);
+        if (staring) return;
+        string text = !escapeChase ? "Return to Nora's car"
+            : stalking ? "Keep moving. Return to Nora's car." : "Run. Reach Nora's car.";
+        HudStyle.Banner(text, escapeChase && !stalking);
     }
 
     private NavMeshAgent agent;
@@ -267,6 +461,21 @@ public class EnemyAI : MonoBehaviour
         if (waitingToReveal && !hasCaughtPlayer) UpdateExitGrace();
         if (!gameplayActive || hasCaughtPlayer)
             return;
+
+        // If the enemy ever ends up off the walkable area during the
+        // escape, put it back on the route behind the player.
+        if (escapeChase && agent != null && agent.enabled && !agent.isOnNavMesh)
+        {
+            stuckTimer += Time.deltaTime;
+            if (stuckTimer > 1.5f)
+            {
+                stuckTimer = 0f;
+                Vector3 p;
+                if (TryPointBehindOnRoute(12f, out p) && agent.Warp(p))
+                    SetEncounterStatus("Was off the NavMesh; moved back onto the route");
+            }
+            return;
+        }
 
         if (agent == null || !agent.isOnNavMesh)
             return;
@@ -479,14 +688,46 @@ public class EnemyAI : MonoBehaviour
         lastKnownPlayerPosition = player.position;
 
         agent.isStopped = false;
-        agent.speed = escapeChase ? escapeChaseSpeed : chaseSpeed;
+        agent.speed = escapeChase ? (stalking ? stalkSpeed : finalChaseSpeed) : chaseSpeed;
+    }
+
+    private float RemainingRouteToCar()
+    {
+        if (escapeZone == null) escapeZone = FindFirstObjectByType<EscapeZone>();
+        if (escapeZone == null || player == null) return float.MaxValue;
+        Vector3 toCar = escapeZone.transform.position - player.position; toCar.y = 0f;
+        float remaining = toCar.magnitude;
+        if (NavMesh.SamplePosition(player.position, out NavMeshHit a, 3f, agent.areaMask)
+            && NavMesh.SamplePosition(escapeZone.transform.position, out NavMeshHit b, 6f, agent.areaMask))
+        {
+            NavMeshPath path = new NavMeshPath();
+            if (NavMesh.CalculatePath(a.position, b.position, agent.areaMask, path)
+                && path.status == NavMeshPathStatus.PathComplete)
+            {
+                remaining = 0f;
+                for (int i = 1; i < path.corners.Length; i++)
+                    remaining += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            }
+        }
+        return remaining;
     }
 
     private void UpdateChase()
     {
         if (escapeChase && player != null)
         {
-            agent.speed = escapeChaseSpeed;
+            if (stalking && Time.time >= nextRouteCheck)
+            {
+                nextRouteCheck = Time.time + 1f;
+                if (RemainingRouteToCar() <= finalChasePathLength)
+                {
+                    stalking = false;
+                    SetEncounterStatus("Final stretch: running");
+                }
+            }
+            agent.speed = stalking ? stalkSpeed : finalChaseSpeed;
+            UnstickIfNeeded();
+            CatchUpIfFar();
             lastKnownPlayerPosition = player.position;
             if (Vector3.Distance(transform.position, player.position) <= attackRange
                 && HasLineOfSight(player.position + Vector3.up))

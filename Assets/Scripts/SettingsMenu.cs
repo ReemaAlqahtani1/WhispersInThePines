@@ -35,6 +35,26 @@ public class SettingsMenu : MonoBehaviour
         rainToggle.onValueChanged.AddListener(SetRain);
     }
 
+    // Used by the styled pause menu (PauseMenu draws its own settings
+    // screen and drives these same sliders, so mixer + saving stay here).
+    public float MusicVolume01
+    {
+        get { return musicSlider != null ? musicSlider.value / 100f : 1f; }
+        set { if (musicSlider != null) musicSlider.value = Mathf.Clamp01(value) * 100f; }
+    }
+
+    public float SfxVolume01
+    {
+        get { return sfxSlider != null ? sfxSlider.value / 100f : 1f; }
+        set { if (sfxSlider != null) sfxSlider.value = Mathf.Clamp01(value) * 100f; }
+    }
+
+    public bool RainEnabled
+    {
+        get { return rainToggle != null && rainToggle.isOn; }
+        set { if (rainToggle != null) rainToggle.isOn = value; }
+    }
+
     public void OpenSettings()
     {
         settingsWindow.SetActive(true);

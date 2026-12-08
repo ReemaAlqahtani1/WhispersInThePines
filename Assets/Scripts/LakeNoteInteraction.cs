@@ -6,7 +6,7 @@ public class LakeNoteInteraction : MonoBehaviour
     public static bool IsInspecting { get; private set; }
     [TextArea(4, 12)] public string noteText = "I couldn't risk carrying the recording any farther.\n\nI left the tape inside the cabin. If you find this, listen to it.\n\nDon't let them hear you.";
     public float reach = 2.2f;
-    private bool inspecting, collected, near, oldMove, oldFollow, oldCursor;
+    private bool inspecting, collected, near, locked, oldMove, oldFollow, oldCursor;
     private CursorLockMode oldLock;
     private InvestigatorController player;
     private DetectiveCameraFollow follow;
@@ -49,6 +49,9 @@ public class LakeNoteInteraction : MonoBehaviour
             return;
         }
         near = !journal.InteractionBusy && Vector3.Distance(player.transform.position + Vector3.up * .5f, transform.position) <= reach;
+        // #28 Clues sequence: the note needs the phone (E1) first.
+        locked = !journal.HasEvidence("E1 - Phone");
+        if (near && locked) return;
         if (near && k.eKey.wasPressedThisFrame && !IsInspecting)
         {
             inspecting = IsInspecting = true;
@@ -78,11 +81,8 @@ public class LakeNoteInteraction : MonoBehaviour
         {
             if (near)
             {
-                float s = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
-                GUIStyle prompt = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                prompt.normal.textColor = new Color(.88f, .85f, .76f);
-                float w = 360 * s, h = 48 * s;
-                GUI.Box(new Rect((Screen.width - w) / 2f, Screen.height - 110 * s, w, h), "[ E ] Inspect folded note", prompt);
+                if (locked) HudStyle.Prompt(0f, null, "Not yet. Her car first.");
+                else HudStyle.Prompt(0f, "E", "Inspect note");
             }
             return;
         }

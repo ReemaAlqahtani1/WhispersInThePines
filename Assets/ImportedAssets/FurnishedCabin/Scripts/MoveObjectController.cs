@@ -214,30 +214,24 @@ public class MoveObjectController : MonoBehaviour
         guiStyle.fontStyle = FontStyle.Bold;
         guiStyle.normal.textColor = Color.white;
 
-        msg = "Press E/Fire1 to Open";
+        msg = "E - Open door";
     }
 
     private string getGuiMsg(bool isOpen)
     {
         if (isOpen)
         {
-            return "Press E/Fire1 to Close";
+            return "E - Close door";
         }
         else
         {
-            return "Press E/Fire1 to Open";
+            return "E - Open door";
         }
     }
 
     void OnGUI()
     {
         if (showInteractMsg)
-        {
-            GUI.Label(
-                new Rect(50, Screen.height - 50, 200, 50),
-                msg,
-                guiStyle
-            );
-        }
+            HudStyle.PromptFromText(msg);
     }
 }

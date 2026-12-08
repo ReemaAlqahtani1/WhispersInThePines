@@ -80,7 +80,7 @@ public class CarClueInteraction : MonoBehaviour
         const string log1 = "11:31 PM. Her phone shows repeated visits to the lake. Always around 11:40 PM. No sign of who she was meeting.";
         evidence["E1 - Phone"] = log1 + "\n\nThe recording shows the lakeshore and a distinctive rock. Search that area for the next clue.";
         ShowLog(log1);
-        if (!evidence.ContainsKey("E2 - Lakeshore note")) objective = "Examine the lakeshore for the next clue.";
+        if (!evidence.ContainsKey("E2 - Lakeshore note")) objective = "Follow the stone path to the lakeshore.";
         CloseRecording();
     }
 
@@ -274,7 +274,7 @@ public class CarClueInteraction : MonoBehaviour
         const string log2 = "11:58 PM. A handwritten note near the water. She was trying to stop. No one else seems to be here.";
         RegisterEvidence("E2 - Lakeshore note", log2 + "\n\n\"" + text + "\"");
         ShowLog(log2);
-        objective = "Find the recording inside the cabin.";
+        objective = "Follow the trail to the cabin. Find the recording.";
     }
 
     private void Update()
@@ -400,7 +400,7 @@ public class CarClueInteraction : MonoBehaviour
         phone.localRotation = Quaternion.Euler(heldRotation);
         PhoneCollected = true;
         RegisterEvidence("E1 - Phone", "A phone recovered from the abandoned car. Its contents may explain what happened here.");
-        objective = recordingWatched ? "Examine the lakeshore for the next clue." : "Watch the phone recording in your journal.";
+        objective = recordingWatched ? "Follow the stone path to the lakeshore." : "Watch the phone recording in your journal.";
         collecting = false;
         StartCoroutine(ReturnCamera());
         message = null;
@@ -476,6 +476,7 @@ public class CarClueInteraction : MonoBehaviour
         cameraOwned = doorView = false;
     }
 
+    public bool HasEvidence(string id) => evidence.ContainsKey(id);
     public bool HasAllEvidence => evidence.ContainsKey("E1 - Phone")
         && evidence.ContainsKey("E2 - Lakeshore note")
         && evidence.ContainsKey("E3 - Cassette");
@@ -581,6 +582,9 @@ public class CarClueInteraction : MonoBehaviour
 
     private void OnGUI()
     {
+        // Hide the journal HUD while the intro video is playing.
+        if (IntroSequence.IsPlaying) return;
+
         Matrix4x4 previousMatrix = GUI.matrix;
         Color previousColor = GUI.color;
         try
@@ -595,7 +599,7 @@ public class CarClueInteraction : MonoBehaviour
                 if (recordingPlayer != null && recordingPlayer.texture != null && recordingError == null)
                     GUI.DrawTexture(new Rect(40, 24, 1200, 640), recordingPlayer.texture, ScaleMode.ScaleToFit);
                 else GUI.Label(new Rect(320, 330, 700, 80), recordingError ?? "Loading recording...", JournalText(22, Color.white));
-                GUI.Label(new Rect(40, 680, 1000, 30), "PHONE RECORDING     [ S / Esc ]  Return", JournalText(18, Color.white));
+                HudStyle.Prompt(0f, "S", "Return");
                 return;
             }
             if (journalOpen)
@@ -603,39 +607,19 @@ public class CarClueInteraction : MonoBehaviour
                 DrawInvestigationJournal();
                 return;
             }
-            JournalFill(new Rect(32, 30, 360, 104), new Color(.045f, .065f, .06f, .92f));
-            JournalFill(new Rect(32, 30, 4, 104), new Color(.72f, .59f, .35f));
-            GUI.Label(new Rect(50, 40, 330, 26), "[ J ]  CASE JOURNAL     " + evidence.Count + " / 3", JournalText(18, JournalPaper, true));
-            GUI.Label(new Rect(50, 70, 330, 58), objective, JournalText(20, Color.white));
+            HudStyle.Objective("CASE JOURNAL  ·  " + evidence.Count + " / 3", objective);
+            HudStyle.Hint("J   Journal          Esc   Menu");
             if (!string.IsNullOrEmpty(logText) && Time.time < logUntil)
-            {
-                JournalFill(new Rect(410, 30, 600, 124), new Color(.045f, .065f, .06f, .92f));
-                JournalFill(new Rect(410, 30, 4, 124), new Color(.72f, .59f, .35f));
-                GUIStyle logStyle = JournalText(20, Color.white);
-                logStyle.fontStyle = FontStyle.Italic;
-                GUI.Label(new Rect(428, 40, 566, 80), logText, logStyle);
-                GUI.Label(new Rect(428, 124, 566, 24), "[ J ]  Case journal updated", JournalText(16, JournalPaper, true));
-            }
+                HudStyle.Log(logText, "Journal updated  ·  J");
             if (doorView && !collecting && !cameraMoving)
             {
-                JournalFill(new Rect(350, 620, 580, 64), new Color(.045f, .065f, .06f, .94f));
-                GUI.Label(new Rect(376, 639, 270, 30), canTakePhone ? "[ E ]  Take phone" : "Phone out of reach", JournalText(20, JournalPaper, true));
-                GUI.Label(new Rect(660, 639, 260, 30), "[ S ]  Return to player", JournalText(20, JournalPaper));
+                if (canTakePhone) HudStyle.Prompt(0f, "E", "Take phone", "S", "Back");
+                else HudStyle.Prompt(0f, null, "Phone out of reach", "S", "Back");
             }
             if (inspecting)
-            {
-                JournalFill(new Rect(340, 628, 600, 48), new Color(.045f, .065f, .06f, .94f));
-                GUIStyle inspectPrompt = JournalText(20, JournalPaper, true);
-                inspectPrompt.alignment = TextAnchor.MiddleCenter;
-                GUI.Label(new Rect(340, 634, 600, 36), "[ E ] Play recording      [ S / Esc ] Put away", inspectPrompt);
-            }
+                HudStyle.Prompt(0f, "E", "Play recording", "S", "Put away");
             if (!string.IsNullOrEmpty(message))
-            {
-                JournalFill(new Rect(430, 632, 420, 46), new Color(.045f, .065f, .06f, .94f));
-                GUIStyle prompt = JournalText(19, JournalPaper, true);
-                prompt.alignment = TextAnchor.MiddleCenter;
-                GUI.Label(new Rect(440, 637, 400, 36), message, prompt);
-            }
+                HudStyle.PromptFromText(message);
         }
         finally { GUI.matrix = previousMatrix; GUI.color = previousColor; }
     }

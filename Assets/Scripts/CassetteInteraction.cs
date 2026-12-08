@@ -31,6 +31,8 @@ public class CassetteInteraction : MonoBehaviour
     private GameObject player;
 
     private bool showMessage;
+    private bool locked;
+    private CarClueInteraction clues;
     private bool transcriptOpen;
     private bool hasListened;
     private bool stoppedManually;
@@ -207,6 +209,7 @@ public class CassetteInteraction : MonoBehaviour
 
     private void Update()
     {
+        HudStyle.SuppressTranscript = transcriptOpen;
         if (player == null || audioSource == null)
             return;
 
@@ -217,11 +220,19 @@ public class CassetteInteraction : MonoBehaviour
 
         showMessage = distance <= reachRange;
 
+        // #28 Clues sequence: the cassette needs the lakeshore note (E2) first.
+        if (clues == null) clues = FindFirstObjectByType<CarClueInteraction>();
+        locked = clues != null && !clues.HasEvidence("E2 - Lakeshore note");
+        if (showMessage && locked && !audioSource.isPlaying && !transcriptOpen) return;
+
         // Transcript Controls
         if (transcriptOpen)
         {
+            // R, E or Esc all close the transcript.
             if (Keyboard.current != null &&
-                Keyboard.current.rKey.wasPressedThisFrame)
+                (Keyboard.current.rKey.wasPressedThisFrame ||
+                 Keyboard.current.eKey.wasPressedThisFrame ||
+                 Keyboard.current.escapeKey.wasPressedThisFrame))
             {
                 CloseTranscript();
             }
@@ -410,150 +421,33 @@ public class CassetteInteraction : MonoBehaviour
 
         GUI.color = Color.white;
 
-        // Transcript Window
+        // Transcript Window (style B)
         if (transcriptOpen)
         {
-            float panelWidth = Screen.width * 0.68f;
-            float panelHeight = Screen.height * 0.68f;
-
-            float panelX =
-                (Screen.width - panelWidth) / 2f;
-
-            float panelY =
-                (Screen.height - panelHeight) / 2f;
-
-            DrawTranscriptPanel(
-                panelX,
-                panelY,
-                panelWidth,
-                panelHeight
-            );
-
-            // Title
-            GUI.Label(
-                new Rect(
-                    panelX + 20,
-                    panelY + 7,
-                    panelWidth - 40,
-                    38
-                ),
-                "RECORDED MESSAGE - E3",
-                titleStyle
-            );
-
-            // Transcript Text
-            GUI.Label(
-                new Rect(
-                    panelX + 28,
-                    panelY + 65,
-                    panelWidth - 56,
-                    panelHeight - 145
-                ),
-                transcript,
-                textStyle
-            );
-
-            // Close Button
-            if (GUI.Button(
-                new Rect(
-                    panelX + panelWidth / 2f - 65,
-                    panelY + panelHeight - 55,
-                    130,
-                    35
-                ),
-                "CLOSE",
-                buttonStyle
-            ))
-            {
-                CloseTranscript();
-            }
-
-            GUI.color = Color.white;
-
+            HudStyle.Panel("RECORDED MESSAGE  \u00b7  E3", transcript);
+            HudStyle.Prompt(0f, "R", "Close");
             return;
         }
 
         // Interaction Prompts
         if (showMessage)
         {
-            string message = audioSource != null &&
-                             audioSource.isPlaying
-                ? "Press E to Stop"
-                : "Press E to Play Cassette";
-
-            GUI.Label(
-                new Rect(
-                    0,
-                    Screen.height - 200,
-                    Screen.width,
-                    35
-                ),
-                message,
-                promptStyle
-            );
-
-            if (hasListened)
-            {
-                GUI.Label(
-                    new Rect(
-                        0,
-                        Screen.height - 165,
-                        Screen.width,
-                        30
-                    ),
-                    "Press R to Read Transcript",
-                    promptStyle
-                );
-            }
+            float raise = string.IsNullOrEmpty(GetCurrentSubtitle()) ? 0f : 52f;
+            bool playing = audioSource != null && audioSource.isPlaying;
+            if (playing)
+                HudStyle.Prompt(raise, "E", "Stop");
+            else if (locked)
+                HudStyle.Prompt(raise, null, "Not yet. The lake first.");
+            else if (hasListened)
+                HudStyle.Prompt(raise, "E", "Play cassette", "R", "Read transcript");
+            else
+                HudStyle.Prompt(raise, "E", "Play cassette");
         }
 
         // Subtitles - Matching Transcript UI Style
         string currentSubtitle = GetCurrentSubtitle();
 
-        if (!string.IsNullOrEmpty(currentSubtitle))
-        {
-            float boxWidth = Screen.width * 0.76f;
-            float boxHeight = 85f;
-
-            float boxX = (Screen.width - boxWidth) / 2f;
-            float boxY = Screen.height - 115f;
-
-            // Outer Border
-            GUI.color = Color.white;
-
-            GUI.DrawTexture(
-                new Rect(
-                    boxX,
-                    boxY,
-                    boxWidth,
-                    boxHeight
-                ),
-                borderTexture
-            );
-
-            // Inner Background
-            GUI.DrawTexture(
-                new Rect(
-                    boxX + 2,
-                    boxY + 2,
-                    boxWidth - 4,
-                    boxHeight - 4
-                ),
-                panelTexture
-            );
-
-            // Subtitle Text
-            GUI.Label(
-                new Rect(
-                    boxX + 12,
-                    boxY + 8,
-                    boxWidth - 24,
-                    boxHeight - 16
-                ),
-                currentSubtitle,
-                subtitleStyle
-            );
-        }
+        HudStyle.Subtitle(currentSubtitle);
 
         GUI.color = Color.white;
     }
