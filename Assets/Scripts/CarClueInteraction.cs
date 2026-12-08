@@ -193,10 +193,13 @@ public class CarClueInteraction : MonoBehaviour
     {
         MeshFilter filter = phone.GetComponentInChildren<MeshFilter>();
         if (filter == null || filter.sharedMesh == null) return;
+        // In a build, URP/Unlit may be stripped if no material in the scene uses it.
+        // Sprites/Default is always included in builds, so fall back to it.
         Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null) shader = Shader.Find("Sprites/Default");
         if (shader == null)
         {
-            Debug.LogError("Phone screen needs the URP Unlit shader.", this);
+            Debug.LogWarning("Phone screen: no unlit shader found; skipping the screen glow.", this);
             return;
         }
         // This phone has a single material. Add a narrow screen surface, not emission on its casing.
@@ -231,7 +234,9 @@ public class CarClueInteraction : MonoBehaviour
         MeshRenderer renderer = screenGlow.AddComponent<MeshRenderer>();
         screenMaterial = new Material(shader);
         screenMaterial.SetFloat("_Cull", 0f);
-        screenMaterial.SetColor("_BaseColor", new Color(0.45f, 0.72f, 0.85f, 1));
+        Color screenColor = new Color(0.45f, 0.72f, 0.85f, 1);
+        if (screenMaterial.HasProperty("_BaseColor")) screenMaterial.SetColor("_BaseColor", screenColor);
+        if (screenMaterial.HasProperty("_Color")) screenMaterial.SetColor("_Color", screenColor);
         renderer.sharedMaterial = screenMaterial;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;

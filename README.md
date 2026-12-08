@@ -1,216 +1,129 @@
-# Phase 2 — Systems Vertical Slice Checkpoint
+# Whispers In The Pines
 
-**Project:** WhispersInThePines  
-**Team:** Nada, Reema, Zahraa  
-**Checkpoint date:** 25 November 2026  
-**Scene:** `WhispersForest`  
-**Engine:** Unity 6000.3.27f1  
-**Status:** Car door, lakeshore note, and cassette interactions tested by Reema in the Unity Editor. Full win/loss/retry and standalone-build results are documented separately below.
+A short third-person investigation horror game made in Unity for **SWE402** at KFUPM.
 
-## 1. Playable Slice Summary
+An outsider detective arrives at a quiet forest diner and finds an abandoned car. Three clues lead from the car to the lake, and from the lake to a cabin deep in the pines. Find out what happened, then escape whatever is still out there.
 
-WhispersInThePines is a single-scene investigation and survival vertical slice. The player explores a forest, follows three connected clues, and attempts to escape an enemy.
+---
 
-### Boundaries and core loop
+## Play the game (macOS)
 
-- **Start boundary:** The player begins near the diner and abandoned car.
-- **E1 — Phone:** Open the car door, inspect and take the phone, and watch its recording. The recording directs the player toward a distinctive rock by the lake.
-- **E2 — Lakeshore note:** Inspect a paper note near the lake. Its message directs the player to a recording inside the cabin.
-- **E3 — Cassette:** Play the cabin recording. Completing playback registers the third clue in the journal. The cassette also activates the enemy encounter.
-- **Challenge loop:** Explore → inspect → interpret a clue → travel to the next location → evade the enemy.
-- **End boundary:** A win or loss screen, with the existing replay/checkpoint controls requiring validation.
+1. Download **WhispersInThePines-macOS.zip** from the [Releases](../../releases) page.
+2. Unzip it.
+3. Right-click the app and choose **Open**, then choose **Open** again.
+   macOS asks this only the first time, because the app is not signed by Apple.
 
-### Win and fail behavior
+If macOS says the app is "damaged" or "can't be opened", run this once in Terminal, then open the app again:
 
-**Implemented win condition:** All three evidence IDs are registered, the enemy has chased the player, and the player has escaped. Escape is recorded when the enemy finishes its search and returns to patrol. The current search duration is eight seconds. Winning is deferred while the car/journal interaction system reports that it is busy.
+```bash
+xattr -cr "/path/to/WhispersInThePines.app"
+```
 
-**Existing fail condition:** The enemy catches the player after its attack delay if the player remains within attack range and line of sight. Current scene settings are a 1.5-metre attack range and a one-second attack delay. The caught event is connected to the Game Over screen.
+The build is a Universal app and runs on both Apple silicon and Intel Macs.
 
-**Retry flow:** The existing cabin checkpoint can be armed after closing the cassette transcript and saved when the player crosses its trigger. Checkpoint restoration resets the player and enemy. Retry before a checkpoint exists currently returns without restarting; this is a known limitation.
+### Tested hardware
 
-### Current readiness and limitations
+| | |
+|---|---|
+| Machine | MacBook Pro, Apple M2 Pro, 16 GB RAM |
+| OS | macOS 27.2 |
+| Target | 60 FPS at native resolution (profiling results are in `docs/phase3/final_report.md`) |
 
-Reema reports that she has tested the implemented car door, lakeshore note, and cassette interactions in the Unity Editor. These interactions are no longer classified as untested. Earlier compilation stalls are recorded as development issues, not evidence that these interaction tests were never performed. A complete start-to-finish win/loss/retry run and standalone-build result have not been explicitly reported for this checkpoint.
+---
 
-Additional limitations:
+## Controls
 
-- The lakeshore note has been repositioned; Reema confirmed that its location is now suitable. The note interaction has also been tested by Reema.
-- The cassette interaction has been tested by Reema. The full three-clue escape/win condition still needs a separately recorded result.
-- Evidence is held in memory; preservation across scene reloads is not implemented.
-- The journal is a first-pass interface and still needs visual and usability refinement.
-- Final cinematics and a complete audio/visual polish pass are outside this checkpoint's verified scope.
+| Action | Key |
+|---|---|
+| Move | **W A S D** or **Arrow keys** |
+| Run | **Left Shift** or **Right Shift** |
+| Interact / inspect | **E** |
+| Back / skip | **S** |
+| Flashlight | **F** |
+| Journal | **J** |
+| Pause menu (settings, controls, quit) | **Esc** |
+| Start game / skip intro | **Space** |
 
-## 2. Systems Implementation Status
+---
 
-| System | Current implementation | Verification and remaining work |
-| --- | --- | --- |
-| Player controls | Investigator controller, character controller, camera follow, and flashlight exist. | Test movement, camera recovery, slopes, and the full route between clues. |
-| Car interaction | Door opening/closing, inspection camera, phone pickup, and return prompts are implemented. | Car door interaction tested by Reema. Record detailed collision/camera/repetition outcomes when documenting regression tests. |
-| Phone clue | Phone recording playback and E1 journal registration exist. | Confirm audio/video playback and clear direction toward the lake. |
-| Paper clue | E2 inspection, collection, and journal registration exist. The note has been repositioned to a suitable location, confirmed by Reema. | Note interaction tested by Reema; placement confirmed suitable. Duplicate-collection edge case is not separately documented. |
-| Cassette clue | Proximity playback and transcript exist; completed playback now registers E3. | Cassette interaction tested by Reema. Record separate stop/replay, journal-registration, and duplicate-entry outcomes in the test log. |
-| Journal | Three evidence slots, progress count, descriptions, current lead, and phone replay are implemented. | Verify E1/E2/E3 ordering, 3/3 progression, readability, and input conflicts. |
-| Physics/collision | Character controller and environment/car colliders are used. | Investigate excessive rock collision boundaries and negative-scale collider warnings. |
-| Enemy AI | Patrol, chase, search, attack, and caught states are implemented with a NavMeshAgent. | Verify navigation, activation, detection, pursuit, and escape transitions in the scene. |
-| Game-state flow | Playing, Ending, and Completed states exist. Three-clue escape now triggers the ending flow. | Verify win and loss are mutually exclusive and replay resets correctly. |
-| Checkpoint | Cabin exit checkpoint and retry logic exist. | Test checkpoint activation, retry after capture, and behavior before the first checkpoint. |
+## How to play
 
-### System boundaries and dependencies
+- **Explore.** Start at the diner parking lot, next to the abandoned car.
+- **Investigate.** There are three clues: the phone in the car, a note by the lake, and a cassette inside the cabin. Each clue points to the next one.
+- **Use the journal.** Press **J** to review what you've found and your current lead.
+- **Survive.** Something wakes up once you play the tape. Run, break its line of sight, and escape.
 
-- `CarClueInteraction` currently owns the evidence dictionary, journal, phone inspection, and recording playback.
-- `LakeNoteInteraction` registers E2 through the journal system.
-- `CassetteInteraction` controls playback/transcript and registers E3 after playback completes. It also activates `EnemyAI`.
-- `EnemyAI` controls navigation and encounter state, exposes escape/caught status, and invokes the caught event.
-- `GameFlowManager` checks evidence and escape state to begin the ending.
-- `GameOverUI` displays failure and restores the cabin checkpoint.
+**Win:** collect all three clues and escape the chase.
+**Lose:** get caught. You can retry from the cabin checkpoint.
 
-These dependencies are functional integration points, but centralizing the journal in the car interaction script creates coupling. A dedicated evidence manager is a potential Phase 3 improvement, after the current flow is stable.
+---
 
-## 3. UI and Audio First Pass
+## Open the project in Unity
 
-### UI and feedback
+- **Unity version:** 6000.3.27f1 (Unity 6.3), Universal Render Pipeline
+- **Main scene:** `Assets/Scenes/WhispersForest.unity`
 
-- Contextual interaction prompts for the car, phone, note, and cassette.
-- Car inspection controls: **E** to take the phone; **S / Esc** to return.
-- Phone recording controls and playback overlay.
-- Journal opened with **J**, containing three evidence entries and the current lead.
-- Paper inspection and cassette transcript interfaces.
-- Existing Game Over and completion screens.
+```bash
+git clone https://github.com/ReemaAlqahtani1/WhispersInThePines.git
+```
 
-All prompts must be checked in-game against actual input behavior. Modal interfaces must not allow conflicting interactions or leave player movement disabled after closing.
+Open the folder in Unity Hub, load `WhispersForest`, and press **Play**.
 
-### Audio and presentation
+## Build it yourself
 
-- Separate car door opening and closing clips have been assigned.
-- Phone vibration cues are intended to attract attention after opening the door and stop when the phone is taken.
-- Phone video playback includes an audio track.
-- Cassette playback and timed subtitle support exist.
-- Phone screen illumination and inspection camera movement provide visual guidance.
+1. Open the project in Unity **6000.3.27f1**.
+2. Go to **File → Build Profiles** and select **macOS**. If it isn't active, click **Switch Platform**.
+3. Check that the **Scene List** contains only `Scenes/WhispersForest`.
+4. Set **Architecture** to **Intel 64-bit + Apple silicon**, and leave **Development Build** off.
+5. Click **Build** and choose an empty folder outside the repository.
+6. Zip the `.app` for sharing. Don't include the `*_BurstDebugInformation_DoNotShip` folder.
 
-Audio balance, spatial attenuation, overlapping sounds, and missing-source errors require a full runtime pass. Music integration has not been verified at this checkpoint.
+The first build compiles every shader variant and can take 30–60 minutes. Later builds use the shader cache and are much faster.
 
-## 4. Competency Coverage and Next Evidence
+---
 
-| Competency | Current application | Evidence or next action |
-| --- | --- | --- |
-| Core gameplay engineering | Three-clue progression, interactions, win/fail flow, retry. | Record a complete successful run and a failure/retry run. |
-| Physics and collision | Character controller, scene colliders, proximity checks, enemy attack distance and line of sight. | Test car and rock boundaries, slopes, and capture thresholds. |
-| AI behavior design | State-driven patrol, chase, search, attack, and capture. | Record state transitions and test loss/reacquisition of the player. |
-| Real-time graphics | Forest materials, terrain, lighting, water, and phone visibility. | Check clue readability and material/import warnings. |
-| Technical art | Character animation, camera transitions, and phone inspection. | Verify transitions and resolve visible animation issues. |
-| Audio systems | Door SFX, vibration, video audio, and cassette playback. | Capture an audible interaction sequence and check mixing. |
-| UI/UX | Prompts, journal, transcript, win/loss feedback. | Ask a tester to complete the route without verbal guidance. |
-| Performance/debugging | Investigation of import, compilation, collider, and missing-reference issues. | Collect Profiler captures and measured performance results after stability is restored. |
-| Production practice | Feature-branch workflow and assigned subsystem ownership. | Link actual Issues, PRs, and board items before submission. |
+## Team
 
-## 5. Playtest and Debugging Report
+| Member | Responsibilities |
+|---|---|
+| **Nada** | Environment and trails, player movement and collision, lighting, character, performance. Phase 3 polish: start screen, intro, music, cabin camera shot, enemy chase tuning and full-map NavMesh, UI polish, release build. |
+| **Reema** | Car and phone, lakeshore note, cassette clue, journal, prompts, interaction audio. |
+| **Zahraa** | Cabin, enemy AI (chase, search, capture), checkpoint and retry, game-state flow, audio mixer, settings and pause menu. |
+| **All** | Integration, playtesting, builds, documentation, demo. |
 
-### Test setup and evidence limitations
+---
 
-Development and interaction testing have been performed by Reema in the Unity Editor on macOS. Reema explicitly confirms testing the car door, lakeshore note, and cassette interactions. These are valid internal playtests; an external tester is not required to acknowledge them. The specific test date, commit, and per-step outcomes were not supplied and must not be invented.
+## Documentation
 
-No standalone-build test result, measured FPS report, full win/loss/retry run, or independent tester result has been supplied for this report. These gaps do not invalidate the completed interaction testing. A separate automated compilation check was not confirmed complete.
+- Phase 2 checkpoint report: [`docs/phase2/checkpoint_report.md`](docs/phase2/checkpoint_report.md)
+- Phase 3 final report: [`docs/phase3/final_report.md`](docs/phase3/final_report.md)
+- Phase 2 demo video: [Google Drive](https://drive.google.com/file/d/10oXsxAtxk_pwFozZPaBWdjMeN0K8ez_T/view?usp=sharing)
 
-### Observed issues and priorities
+---
 
-| Priority | Observation | Action and current status |
-| --- | --- | --- |
-| P0 — Blocker | Unity stalls at Compiling Scripts and can stall while cancelling. | Inspect compilation logs and file availability; restore reliable compilation before gameplay validation. Unresolved. |
-| P0 — Blocker | iCloud has made project/import files unavailable locally; missing-content/import errors have recurred. | Download and keep project files locally; plan a verified move outside cloud-managed folders. Recurrence remains a risk. |
-| Resolved — Placement | E2 note was previously placed far from the intended lakeshore rock. | Reema repositioned the note and confirmed its location is now suitable. Placement issue closed; Reema also confirms testing the note interaction. T04 retains the duplicate-collection regression check. |
-| P1 — Integration | Cassette did not previously update the journal. | Added E3 registration after playback completion. Reema confirms cassette interaction testing; a separate journal-update outcome is not recorded. |
-| P1 — Integration | Ending flow had no automatic three-clue escape trigger. | Added evidence/escape check and completion transition for the current scene without an ending listener. Runtime verification pending. |
-| P1 — Collision | Player has been blocked too far from some rocks; earlier car pass-through was reported. | Inspect colliders and test route accessibility. Not confirmed resolved. |
-| P1 — Retry | Retry does not restart if no checkpoint has been saved. | Define and implement a fallback restart; test capture before and after checkpoint activation. |
-| P2 — Audio | Missing AudioSource errors were observed on cabin interactions. | A runtime source fallback was added; validate clip references and resulting audio. |
-| P2 — UI | Journal presentation and prompts need refinement. | Three-slot count/order updated; conduct readability and usability testing. |
-| P2 — Assets | Import, mesh, and collider warnings have been reported. | Triage warnings by visible or gameplay impact and document repairs. |
+## Credits
 
-### Completed internal interaction tests
+### Music
 
-| Tester | Environment | Tested feature | Reported result |
-| --- | --- | --- | --- |
-| Reema | Unity Editor on macOS | Car door interaction | Tested by Reema; no current failure reported. |
-| Reema | Unity Editor on macOS | Lakeshore note | Location corrected and confirmed suitable; interaction tested. |
-| Reema | Unity Editor on macOS | Cassette interaction | Tested by Reema; no current failure reported. |
+| Track | Artist | License |
+|---|---|---|
+| *Velvet Sax* | Bogart VGM | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| *Distant Screams* (Stinger, Threat) | Ricardo Cuello | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| *Sirens in Darkness* | cynicmusic | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
-These user-reported results replace the earlier blanket “untested” status. They do not imply that every edge case below has been individually executed.
+The *Distant Screams* tracks were trimmed for in-game use and are shared under the same CC BY-SA 4.0 license. See `Assets/Audio/Music/DistantScreams_License.txt`.
 
-### Detailed regression and acceptance checklist
+### Voice
 
-The car door, note, and cassette have already received internal testing. The checklist below defines detailed expected behavior for recording results and future regression testing; it is **not a claim that every listed feature remains untested**. Full win/loss/retry, standalone-build, and individual edge-case outcomes remain unreported unless stated above.
+The phone recording and cassette voices were generated with **ElevenLabs**.
 
-| ID | Procedure | Expected result |
-| --- | --- | --- |
-| T01 | Start a fresh run and approach the car. | Player can move; door prompt appears at the intended distance. |
-| T02 | Open the door, return, and close it; repeat. | Correct SFX, camera recovery, collision, and no stuck input. |
-| T03 | Take the phone and play its recording. | Vibration stops, video/audio play, E1 appears once, and the lake lead is understandable. |
-| T04 | Reach and inspect the lakeshore note; collect it twice if possible. | E2 appears once and directs the player toward the cabin. |
-| T05 | Start the cassette, stop early, then replay to completion. | Early stop does not award E3; completed playback adds exactly one E3 entry. |
-| T06 | Review the journal after collecting all clues. | E1, E2, E3 appear in order and count is 3/3. |
-| T07 | Trigger a chase, break detection, and survive the search with all clues. | Enemy returns to patrol and the completion screen appears. |
-| T08 | Escape with fewer than three clues. | No win screen. |
-| T09 | Remain within attack range through the attack delay. | Game Over appears and the player cannot continue normal movement. |
-| T10 | Retry after saving the cabin checkpoint. | Player/enemy reset correctly; screens and controls recover. |
-| T11 | Attempt retry without a checkpoint. | Record the current limitation and verify the planned fallback after implementation. |
-| T12 | Complete the route in a standalone build without developer guidance. | Entire loop works with no manual scene intervention or progression blocker. |
+### Assets
 
-For each executed test, record **tester, date, build/commit, actual result, pass/fail, evidence link, and related Issue**. Attach screenshots or short clips of wins, losses, journal updates, and any failures; do not mark tests passed based on code inspection alone.
+- Unity **Terrain Demo Scene** (Unity Technologies): terrain, vegetation and sky assets
+- Unity **Universal Render Pipeline** and **AI Navigation** packages
 
-## 6. Production Update
+---
 
-### Ownership
+## Course
 
-| Owner | Responsibility |
-| --- | --- |
-| Nada | Environment, roads, player movement/collision, lighting, character and performance. |
-| Reema | Environment, Car/phone, lakeshore note, cassette clue integration, journal, prompts, and interaction audio. |
-| Zahraa | Cabin, Enemy AI, chase/search/capture, checkpoint/retry, and game-state flow. |
-| All members | Integration, playtesting, missing-reference fixes, builds, documentation, and demo. |
-
-### Recent code work
-
-- Journal reduced to three clues and sorted by evidence ID.
-- Cassette completion connected to E3 journal registration.
-- Escape state connected to the three-clue win condition.
-- Car prompts, audio, phone recording, and note inspection have first-pass implementations.
-
-Car door, note, and cassette interactions have been tested by Reema. Full-flow acceptance and individual edge-case results remain to be recorded separately. Latest changes were saved locally; their push/PR/review status must be confirmed before submission.
-
-### Repository workflow and tracking
-
-Repository: https://github.com/ReemaAlqahtani1/WhispersInThePines
-video link:https://drive.google.com/file/d/10oXsxAtxk_pwFozZPaBWdjMeN0K8ez_T/view?usp=sharing
-Use feature branches and reviewed pull requests. Coordinate before editing `WhispersForest.unity`, retain `.meta` files, and track integration bugs as Issues. Do not merge directly into `main` without teammate review.
-
-**Submission items still to fill with verified links:**
-
-- Phase 2 GitHub Project board and milestone.
-- Issues for the P0/P1 problems above, with owner and status.
-- Reviewed PRs for the submitted implementation.
-- Exact tested commit or milestone tag.
-- Playtest screenshots/clips and tested build location.
-
-The board's actual completion counts and PR status were not audited for this report.
-
-## 7. Phase 3 Readiness
-
-**Ready to build upon:** The scene structure, three-clue narrative chain, interaction scripts, enemy state machine, and first-pass UI/audio are in place.
-
-**Must complete before declaring Phase 2 stable:**
-
-- Restore reliable editor compilation and local asset availability.
-- Retain the completed E2 interaction result and record journal/duplicate-collection regression outcomes.
-- Pass the full three-clue progression, win, loss, and retry tests.
-- Verify a standalone build and attach structured playtest evidence.
-- Update the Project board and obtain review for integration changes.
-
-**Carry-over polish for Phase 3:**
-
-- Journal visual design and feedback transitions.
-- Camera and character animation polish.
-- Lighting, clue visibility, VFX, and post-processing.
-- Audio balancing, ambience/music, and spatial sound tuning.
-- Profiling-backed optimization of vegetation, shadows, and rendering.
-
-The Phase 2 acceptance target is a repeatable, understandable start-to-end loop with documented results. Visual polish should follow resolution of compilation and progression blockers.
+SWE402, King Fahd University of Petroleum and Minerals (KFUPM).
