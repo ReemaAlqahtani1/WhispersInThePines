@@ -24,6 +24,7 @@ public class PauseMenu : MonoBehaviour
     private void Start()
     {
         Time.timeScale = 1f;
+        AudioListener.pause = false;
 
         pausePanel.SetActive(false);
         controlsPanel.SetActive(false);
@@ -75,7 +76,9 @@ public class PauseMenu : MonoBehaviour
     public void PauseGame()
     {
         isPaused = true;
+
         Time.timeScale = 0f;
+        AudioListener.pause = true;
 
         pausePanel.SetActive(true);
 
@@ -96,6 +99,7 @@ public class PauseMenu : MonoBehaviour
         isSettingsOpen = false;
         isCheckpointWarningOpen = false;
 
+        AudioListener.pause = false;
         Time.timeScale = 1f;
 
         Cursor.lockState = CursorLockMode.Locked;
@@ -151,6 +155,7 @@ public class PauseMenu : MonoBehaviour
             return;
         }
 
+        AudioListener.pause = false;
         Time.timeScale = 1f;
 
         CabinExitCheckpoint.RestorePlayer(player);
@@ -160,6 +165,9 @@ public class PauseMenu : MonoBehaviour
 
         pausePanel.SetActive(false);
         checkpointWarningPanel.SetActive(false);
+
+        isControlsOpen = false;
+        isSettingsOpen = false;
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -176,5 +184,6 @@ public class PauseMenu : MonoBehaviour
     private void OnDisable()
     {
         Time.timeScale = 1f;
+        AudioListener.pause = false;
     }
 }
