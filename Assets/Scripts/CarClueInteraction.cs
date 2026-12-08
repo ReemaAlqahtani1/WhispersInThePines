@@ -346,10 +346,51 @@ public class CarClueInteraction : MonoBehaviour
         {
             if (lookInside) { StartCoroutine(ShowDoor()); return; }
             bool opening = !door.IsOpen;
+            if (opening) StartCoroutine(StepOutOfDoorSwing());
             door.ToggleDoor();
             if (opening) StartCoroutine(ShowDoor());
             else if (cameraOwned) StartCoroutine(ReturnCamera());
         }
+    }
+
+    // The door swings out around its hinge. If the detective is standing where
+    // it will swing, he takes a short step back first, so the door never passes
+    // through him.
+    private IEnumerator StepOutOfDoorSwing()
+    {
+        if (player == null || door == null || door.hingePoint == null) yield break;
+        CharacterController body = player.GetComponent<CharacterController>();
+        if (body == null) yield break;
+
+        Vector3 hinge = door.hingePoint.position;
+        float doorLength = 1.1f;
+        if (door.outerDoor != null)
+            foreach (Renderer r in door.outerDoor.GetComponentsInChildren<Renderer>())
+            {
+                Bounds b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, hinge.y, (i / 2) % 2 == 0 ? b.min.z : b.max.z);
+                    doorLength = Mathf.Max(doorLength, Vector3.Distance(corner, hinge));
+                }
+            }
+        float clear = doorLength + body.radius + 0.25f;
+
+        Vector3 flat = player.transform.position - hinge; flat.y = 0f;
+        float dist = flat.magnitude;
+        if (dist >= clear) yield break;
+        Vector3 away = dist > 0.05f ? flat / dist : -player.transform.forward;
+        Vector3 step = away * (clear - dist);
+
+        Vector3 moved = Vector3.zero;
+        for (float t = 0f; t < 0.3f; t += Time.deltaTime)
+        {
+            Vector3 target = step * Mathf.SmoothStep(0f, 1f, t / 0.3f);
+            body.Move(target - moved);
+            moved = target;
+            yield return null;
+        }
+        body.Move(step - moved);
     }
 
     private IEnumerator TakePhone()

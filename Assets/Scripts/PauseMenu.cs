@@ -303,7 +303,7 @@ public class PauseMenu : MonoBehaviour
 
     private void DrawCheckpointWarning()
     {
-        Rect r = MenuCard(160f);
+        Rect r = MenuCard(122f);
         float x = r.x + 22f, w = r.width - 44f, y = r.y + 24f;
         HudStyle.MenuHeader(new Rect(x, y, w, 24f), "NO CHECKPOINT YET");
         y += 38f;
