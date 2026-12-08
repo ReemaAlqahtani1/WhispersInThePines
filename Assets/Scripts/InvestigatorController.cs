@@ -101,6 +101,12 @@ public class InvestigatorController : MonoBehaviour
 
     private void Update()
     {
+        // Paused (Time.timeScale = 0): do nothing. Updating the animator with a
+        // zero delta time breaks its blend values and the detective snaps into
+        // his default pose (arms raised).
+        if (Time.timeScale <= 0f || Time.deltaTime <= 0f)
+            return;
+
         Keyboard keyboard = Keyboard.current;
 
         float turnInput = 0f;
@@ -109,11 +115,12 @@ public class InvestigatorController : MonoBehaviour
 
         if (keyboard != null)
         {
-            bool forward = keyboard.wKey.isPressed;
-            bool backward = keyboard.sKey.isPressed;
+            // WASD or the arrow keys.
+            bool forward = keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed;
+            bool backward = keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed;
 
-            if (keyboard.aKey.isPressed) turnInput -= 1f;
-            if (keyboard.dKey.isPressed) turnInput += 1f;
+            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) turnInput -= 1f;
+            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) turnInput += 1f;
 
             if (forward || backward)
             {
@@ -127,7 +134,7 @@ public class InvestigatorController : MonoBehaviour
             }
 
             running =
-                keyboard.leftShiftKey.isPressed &&
+                (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed) &&
                 moveInput > 0f;
         }
 

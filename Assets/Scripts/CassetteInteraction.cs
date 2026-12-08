@@ -15,6 +15,9 @@ public class SubtitleLine
 
 public class CassetteInteraction : MonoBehaviour
 {
+    // Read by MusicManager: music goes quiet while the tape plays.
+    public bool TapePlaying => audioSource != null && audioSource.isPlaying;
+
     [Header("Interaction")]
     public float reachRange = 3.5f;
 
@@ -437,7 +440,7 @@ public class CassetteInteraction : MonoBehaviour
             if (playing)
                 HudStyle.Prompt(raise, "E", "Stop");
             else if (locked)
-                HudStyle.Prompt(raise, null, "Not yet. The lake first.");
+                { } // no prompt until the lake note is found
             else if (hasListened)
                 HudStyle.Prompt(raise, "E", "Play cassette", "R", "Read transcript");
             else

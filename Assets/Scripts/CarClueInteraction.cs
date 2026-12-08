@@ -75,13 +75,20 @@ public class CarClueInteraction : MonoBehaviour
 
     private void OnRecordingFinished(VideoPlayer source)
     {
+        CloseRecording();
+    }
+
+    // The phone clue counts once the recording has played (or been skipped):
+    // the journal keeps the lakeshore hint either way.
+    private void MarkRecordingSeen()
+    {
+        if (recordingWatched) return;
         recordingWatched = true;
         RegisterEvidence("E1 - Phone", "A phone recovered from the abandoned car.");
         const string log1 = "11:31 PM. Her phone shows repeated visits to the lake. Always around 11:40 PM. No sign of who she was meeting.";
         evidence["E1 - Phone"] = log1 + "\n\nThe recording shows the lakeshore and a distinctive rock. Search that area for the next clue.";
         ShowLog(log1);
         if (!evidence.ContainsKey("E2 - Lakeshore note")) objective = "Follow the stone path to the lakeshore.";
-        CloseRecording();
     }
 
     private void OnRecordingError(VideoPlayer source, string error)
@@ -94,6 +101,9 @@ public class CarClueInteraction : MonoBehaviour
     {
         recordingVisible = false;
         if (recordingPlayer != null) recordingPlayer.Stop();
+        // Picked up from the car: the recording plays straight away, and the
+        // phone goes to the detective's hand when it ends or is skipped.
+        if (inspecting) FinishInspection();
     }
 
     private CursorLockMode oldCursorLock;
@@ -320,10 +330,10 @@ public class CarClueInteraction : MonoBehaviour
         Vector3 side = door.transform.right * sideSign;
         Vector3 offset = chest - door.hingePoint.position;
         nearDoor = offset.magnitude <= doorReach && Vector3.Dot(offset, side) > -0.15f;
-        canTakePhone = doorView && nearDoor && !PhoneCollected && door.IsFullyOpen &&
-            phone != null && Vector3.Distance(chest, phone.position) <= phoneReach;
-        message = !nearDoor ? null : doorView ? null :
-            door.IsMoving ? "Opening / closing door..." :
+        canTakePhone = doorView && nearDoor && !PhoneCollected && door.IsFullyOpen && phone != null;
+        bool lookInside = door.IsOpen && !PhoneCollected;
+        message = !nearDoor || doorView || door.IsMoving ? null :
+            lookInside ? "E - Look inside" :
             door.IsOpen ? "E - Close door" : "E - Open door";
         if (!nearDoor || door.IsMoving || Keyboard.current == null ||
             !Keyboard.current.eKey.wasPressedThisFrame) return;
@@ -334,6 +344,7 @@ public class CarClueInteraction : MonoBehaviour
         }
         else
         {
+            if (lookInside) { StartCoroutine(ShowDoor()); return; }
             bool opening = !door.IsOpen;
             door.ToggleDoor();
             if (opening) StartCoroutine(ShowDoor());
@@ -385,6 +396,7 @@ public class CarClueInteraction : MonoBehaviour
         }
         inspecting = true;
         message = null;
+        PlayRecording();
     }
 
     private Vector3 InspectionPosition(Camera camera)
@@ -399,8 +411,7 @@ public class CarClueInteraction : MonoBehaviour
         phone.localPosition = heldPosition;
         phone.localRotation = Quaternion.Euler(heldRotation);
         PhoneCollected = true;
-        RegisterEvidence("E1 - Phone", "A phone recovered from the abandoned car. Its contents may explain what happened here.");
-        objective = recordingWatched ? "Follow the stone path to the lakeshore." : "Watch the phone recording in your journal.";
+        MarkRecordingSeen();
         collecting = false;
         StartCoroutine(ReturnCamera());
         message = null;
@@ -477,6 +488,8 @@ public class CarClueInteraction : MonoBehaviour
     }
 
     public bool HasEvidence(string id) => evidence.ContainsKey(id);
+    // Read by MusicManager: music goes quiet while the phone recording plays.
+    public bool RecordingPlaying => recordingVisible;
     public bool HasAllEvidence => evidence.ContainsKey("E1 - Phone")
         && evidence.ContainsKey("E2 - Lakeshore note")
         && evidence.ContainsKey("E3 - Cassette");
@@ -599,7 +612,7 @@ public class CarClueInteraction : MonoBehaviour
                 if (recordingPlayer != null && recordingPlayer.texture != null && recordingError == null)
                     GUI.DrawTexture(new Rect(40, 24, 1200, 640), recordingPlayer.texture, ScaleMode.ScaleToFit);
                 else GUI.Label(new Rect(320, 330, 700, 80), recordingError ?? "Loading recording...", JournalText(22, Color.white));
-                HudStyle.Prompt(0f, "S", "Return");
+                HudStyle.Prompt(0f, "S", "Skip");
                 return;
             }
             if (journalOpen)
@@ -608,16 +621,14 @@ public class CarClueInteraction : MonoBehaviour
                 return;
             }
             HudStyle.Objective("CASE JOURNAL  ·  " + evidence.Count + " / 3", objective);
-            HudStyle.Hint("J   Journal          Esc   Menu");
+            HudStyle.Hint("J   Journal          F   Flashlight          Esc   Menu");
             if (!string.IsNullOrEmpty(logText) && Time.time < logUntil)
                 HudStyle.Log(logText, "Journal updated  ·  J");
             if (doorView && !collecting && !cameraMoving)
             {
                 if (canTakePhone) HudStyle.Prompt(0f, "E", "Take phone", "S", "Back");
-                else HudStyle.Prompt(0f, null, "Phone out of reach", "S", "Back");
+                else HudStyle.Prompt(0f, "S", "Back");
             }
-            if (inspecting)
-                HudStyle.Prompt(0f, "E", "Play recording", "S", "Put away");
             if (!string.IsNullOrEmpty(message))
                 HudStyle.PromptFromText(message);
         }

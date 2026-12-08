@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.Video;
 using TMPro;
 using System.Collections;
+using UnityEngine.InputSystem;
 
 // Plays the intro video once at the start of the game.
 // Skippable, and does not replay after Retry.
@@ -71,6 +72,22 @@ public class IntroSequence : MonoBehaviour
         if (playerController != null)
             playerController.enabled = false;
 
+        // If the start screen is up, the video waits for "Start".
+        if (StartScreen.Showing) StartCoroutine(WaitForStartScreen());
+        else BeginVideo();
+    }
+
+    private IEnumerator WaitForStartScreen()
+    {
+        while (StartScreen.Showing) yield return null;
+        if (!introFinished) BeginVideo();
+    }
+
+    private float videoBeganAt = -1f;
+
+    private void BeginVideo()
+    {
+        videoBeganAt = Time.unscaledTime;
         blackScreen.alpha = 1f;
         blackScreen.gameObject.SetActive(true);
         RectTransform blackRect = blackScreen.GetComponent<RectTransform>();
@@ -161,6 +178,18 @@ public class IntroSequence : MonoBehaviour
         blackScreen.alpha = 0f;
     }
 
+    // Space, Enter or Esc also skip, so the player never needs the mouse.
+    private void Update()
+    {
+        // The Space that pressed "Start" on the start screen must not also skip
+        // the video: only listen once the video has been running for a moment.
+        if (!IsPlaying || introFinished || StartScreen.Showing) return;
+        if (videoBeganAt < 0f || Time.unscaledTime - videoBeganAt < 0.5f) return;
+        Keyboard k = Keyboard.current;
+        if (k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame))
+            SkipIntro();
+    }
+
     public void SkipIntro()
     {
         if (introFinished)
@@ -249,7 +278,7 @@ public class IntroSequence : MonoBehaviour
         TMP_Text buttonText = skipButton.GetComponentInChildren<TMP_Text>();
         if (buttonText != null)
         {
-            buttonText.text = "SKIP INTRO";
+            buttonText.text = "SKIP  \u00b7  SPACE";
             buttonText.fontSize = buttonFontSize;
             buttonText.fontStyle = FontStyles.Bold;
             buttonText.color = buttonTextColor;

@@ -81,8 +81,8 @@ public class LakeNoteInteraction : MonoBehaviour
         {
             if (near)
             {
-                if (locked) HudStyle.Prompt(0f, null, "Not yet. Her car first.");
-                else HudStyle.Prompt(0f, "E", "Inspect note");
+                // Locked: no prompt at all. The objective card already says where to go.
+                if (!locked) HudStyle.Prompt(0f, "E", "Inspect note");
             }
             return;
         }

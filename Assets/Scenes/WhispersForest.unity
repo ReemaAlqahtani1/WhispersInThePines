@@ -1408,6 +1408,15 @@ MonoBehaviour:
   stareSeconds: 2
   stalkSpeed: 2.8
   finalChaseSpeed: 5.3
+  catchUpStartDistance: 12
+  catchUpDistance: 25
+  catchUpSpeedStalk: 7
+  catchUpSpeedFinal: 7.5
+  teleportDistance: 60
+  catchUpBehindStalk: 12
+  catchUpBehindFinal: 12
+  catchUpCooldown: 4
+  logEscapeDistance: 0
   finalChasePathLength: 150
   onReturnToCar:
     m_PersistentCalls:
@@ -2135,6 +2144,8 @@ GameObject:
   m_Component:
   - component: {fileID: 177678446}
   - component: {fileID: 177678445}
+  - component: {fileID: 177678447}
+  - component: {fileID: 177678448}
   m_Layer: 0
   m_Name: GameFlowManager
   m_TagString: Untagged
@@ -2183,6 +2194,53 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &177678447
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 177678444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7bf0955dfe08e41768a27d28b9affcbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CabinLookCue
+  style: 0
+  lookTarget: {fileID: 382157004}
+  lookHeight: 1.5
+  delayAfterNote: 0.4
+  holdSeconds: 2.5
+  flySpeed: 22
+  flyHeight: 3
+  stopBeforeCabin: 14
+  fadeSeconds: 0.4
+  minGroundClearance: 2
+  viewPoint: {fileID: 567171161}
+  riseHeight: 6
+  zoomFieldOfView: 15
+  turnSeconds: 1.2
+  shotLights:
+  - {fileID: 593017402}
+  shotBrightness: 4
+  fogDuringShot: 0.35
+--- !u!114 &177678448
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 177678444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43095de764767480c90d8fc8fb303114, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StartScreen
+  title: WHISPERS IN THE PINES
+  tagline: A detective. A missing girl. A forest that listens.
+  titleFont: {fileID: 0}
+  dim: 0.6
+  titleFlicker: 1
 --- !u!1 &178698386 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 513568590836992089, guid: eef6d48b110e74136b3b7fbaa713ed9f, type: 3}
@@ -7534,7 +7592,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
   m_UiScaleMode: 0
   m_ReferencePixelsPerUnit: 100
-  m_ScaleFactor: 1
+  m_ScaleFactor: 3
   m_ReferenceResolution: {x: 1920, y: 1080}
   m_ScreenMatchMode: 0
   m_MatchWidthOrHeight: 0.5
@@ -8592,6 +8650,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 9005472901354583013, guid: 5e1b58f75618fc340baeccee09741a0e, type: 3}
   m_PrefabInstance: {fileID: 565292763}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &567171160
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 567171161}
+  m_Layer: 0
+  m_Name: CabinViewPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &567171161
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 567171160}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.017552326, y: -0.43541455, z: -0.008490962, w: -0.9000188}
+  m_LocalPosition: {x: -29.950027, y: -17.52287, z: 314.80865}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &569577420
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10401,6 +10490,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 9100000, guid: 9286dc429ce424eb5a31751a2e897053, type: 2}
     - target: {fileID: 5866666021909216657, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
+      propertyPath: m_UpdateMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: b1d8d2daa6ff043f882e3a7c2ed11aac, type: 3}
       propertyPath: m_ApplyRootMotion
       value: 0
       objectReference: {fileID: 0}
@@ -10458,7 +10551,7 @@ MonoBehaviour:
   sfxMixerGroup: {fileID: -6479736919933373427, guid: ac78041ac63186244b8f83e9d227c0e1, type: 2}
   walkStepInterval: 0.55
   runStepInterval: 0.35
-  footstepVolume: 0.1
+  footstepVolume: 0.2
   asphaltWalk:
   - {fileID: 8300000, guid: 2b3fc7e56f2686b48b9445e48c7db2c9, type: 3}
   asphaltRun:
@@ -14859,13 +14952,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
   m_SerializedVersion: 0
   m_AgentTypeID: 0
-  m_CollectObjects: 1
+  m_CollectObjects: 0
   m_Size: {x: 170, y: 40, z: 60}
   m_Center: {x: -51.4, y: -5.8, z: 3.35}
   m_LayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_UseGeometry: 0
+  m_UseGeometry: 1
   m_DefaultArea: 0
   m_GenerateLinks: 0
   m_IgnoreNavMeshAgent: 1
@@ -15354,6 +15447,7 @@ MonoBehaviour:
   settingsWindow: {fileID: 1987325934}
   settingsMenu: {fileID: 483065749}
   player: {fileID: 685310544}
+  useStyledMenu: 1
 --- !u!114 &1026018899
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18268,6 +18362,66 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 179.3445, y: 175.9027, z: 324.24747}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1249145443
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1249145445}
+  - component: {fileID: 1249145444}
+  m_Layer: 0
+  m_Name: Music
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1249145444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1249145443}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2feb4e828b2cc440bbce2f84b72af822, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MusicManager
+  forestAmbience: {fileID: 0}
+  forestMusic: {fileID: 8300000, guid: 7918c68b2a29948b2bc21ed5ff411cec, type: 3}
+  enemyStinger: {fileID: 8300000, guid: f61a038b8b04a4c70bd5fe8142838185, type: 3}
+  chaseMusic: {fileID: 8300000, guid: 973b3cdf40d4547f28932787bf2882b7, type: 3}
+  endingMusic: {fileID: 8300000, guid: b7cb60de25d0a4236a98eaaed76d6b0b, type: 3}
+  titleMusic: {fileID: 8300000, guid: 423c422d79b3049368dfa1db1e3e1f66, type: 3}
+  ambienceVolume: 0.45
+  forestMusicVolume: 0.3
+  stingerVolume: 0.8
+  chaseStalkVolume: 0.4
+  chaseFinalVolume: 0.7
+  endingVolume: 0.5
+  titleVolume: 0.5
+  fadeSeconds: 2
+  musicGroup: {fileID: -8961450096231500263, guid: ac78041ac63186244b8f83e9d227c0e1, type: 2}
+  enemy: {fileID: 0}
+--- !u!4 &1249145445
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1249145443}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -35483,3 +35637,5 @@ SceneRoots:
   - {fileID: 583338411}
   - {fileID: 483065750}
   - {fileID: 1026018902}
+  - {fileID: 567171161}
+  - {fileID: 1249145445}
