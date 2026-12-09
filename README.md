@@ -51,9 +51,9 @@ The build is a Universal app and runs on both Apple silicon and Intel Macs.
 - **Explore.** Start at the diner parking lot, next to the abandoned car.
 - **Investigate.** There are three clues: the phone in the car, a note by the lake, and a cassette inside the cabin. Each clue points to the next one.
 - **Use the journal.** Press **J** to review what you've found and your current lead.
-- **Survive.** Something wakes up once you play the tape. Run, break its line of sight, and escape.
+- **Survive.** Something wakes up once you play the tape. Run back to Nora's car at the diner.
 
-**Win:** collect all three clues and escape the chase.
+**Win:** collect all three clues and reach Nora's car.
 **Lose:** get caught. You can retry from the cabin checkpoint.
 
 ---
@@ -86,9 +86,9 @@ The first build compiles every shader variant and can take 30–60 minutes. Late
 
 | Member | Responsibilities |
 |---|---|
-| **Nada** | Environment and trails, player movement and collision, lighting, character, performance. Phase 3 polish: start screen, intro, music, cabin camera shot, enemy chase tuning and full-map NavMesh, UI polish, release build. |
-| **Reema** | Car and phone, lakeshore note, cassette clue, journal, prompts, interaction audio. |
-| **Zahraa** | Cabin, enemy AI (chase, search, capture), checkpoint and retry, game-state flow, audio mixer, settings and pause menu. |
+| **Nada** | Environment and trails, player movement and collision, lighting, character, story and voice lines, performance optimization, release build. |
+| **Reema** | Car and phone, lakeshore note, cassette clue, journal, prompts, interaction audio, post-processing, rain and lightning, music, cabin camera shot, checkpoints. |
+| **Zahraa** | Cabin, enemy AI and chase, game-state flow, intro, start screen, settings and pause menu, audio mixer, surface footsteps. |
 | **All** | Integration, playtesting, builds, documentation, demo. |
 
 ---
