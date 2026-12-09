@@ -6,8 +6,6 @@
 **Engine:** Unity 6000.3.27f1 (Unity 6.3 LTS), Universal Render Pipeline
 **Release:** [v1.0.1](https://github.com/ReemaAlqahtani1/WhispersInThePines/releases/tag/v1.0.1) (final). v1.0.0 is kept as the first release candidate.
 
-> ✏️ = still to fill in before submission
-
 ---
 
 ## 1. Final Build Summary
@@ -71,13 +69,22 @@ The player is an outsider detective who arrives at a forest diner at night, in t
 | **Post-processing** | One global URP Volume (`PostProcess`, profile `MoodProfile`): **ACES tonemapping**; **Bloom** (threshold 2, intensity 0.3, warm tint) so only bright sources such as the phone screen and the cabin window bloom; **White Balance** temperature −15 for a cold night tone; **Shadows/Midtones/Highlights** with slightly darker shadows (0.97) and brighter highlights (1.15); **Lift/Gamma/Gain** with a small gain lift (1.09); **Color Adjustments** saturation +20; **Vignette** (black, intensity 0.35); **Film Grain** (intensity 0.3); subtle **Chromatic Aberration** (0.027). | Gives a cinematic, slightly filmic 90s TV look that matches the Twin Peaks-inspired direction. The high bloom threshold keeps the effect on light sources instead of washing out the dark scene. The cold white balance and darker shadows support the night mood, and the saturation and highlight boost keep the scene from turning grey under fog. Vignette and grain focus the eye on the centre of the frame and hide banding in the dark gradients. |
 | **UI look** | A shared IMGUI style (`HudStyle`) used by the start screen, pause, settings, controls, journal and prompts: dark translucent cards, spaced gold title with a subtle flicker. | One consistent theme across every menu. |
 
-**In-game screenshots (v1.0.1 build)** ✏️ to add
+**In-game screenshots (v1.0.1 build)**
 
-1. Start screen ✏️ `images/game_start.png`
-2. Car and the glowing phone ✏️ `images/game_phone.png`
-3. Cabin camera fly-through ✏️ `images/game_cabin_shot.png`
-4. Enemy chase ✏️ `images/game_chase.png`
-5. Pause / settings menu ✏️ `images/game_menu.png`
+**Start screen:** spaced gold title over the rainy diner, with the shared menu style.
+![Start screen](images/game_start.png)
+
+**E1, the phone in the car:** inspection camera; the self-lit phone screen reads clearly in the dark interior.
+![Phone in the car](images/game_phone.png)
+
+**Cabin camera fly-through after the note (E2):** fog thinned for the shot; the cabin window glows on the horizon.
+![Cabin fly-through](images/game_cabin_shot.png)
+
+**Final chase:** the enemy follows the player back to the diner; the objective tells the player to reach Nora's car.
+![Enemy chase](images/game_chase.png)
+
+**Pause menu:** same visual style as the start screen and HUD.
+![Pause menu](images/game_menu.png)
 
 **Post-processing profile (`MoodProfile`)**
 
@@ -184,6 +191,8 @@ Profiled in **Play Mode in the Unity Editor** on the declared hardware, using th
 
 ## 5. Bug Triage & Stability Log
 
+Full team bug log (all phases): [Bug Log sheet](https://docs.google.com/spreadsheets/d/1782D5VOi_chcTGFv9IJjTQpZva2vmStMIEdl4A_yPho/edit?usp=sharing).
+
 Severity: **High** = blocks progress, crashes or breaks performance · **Medium** = breaks a feature or immersion · **Low** = minor or cosmetic
 
 | ID | Sev | Issue | Resolution | Status |
@@ -228,20 +237,20 @@ Severity: **High** = blocks progress, crashes or breaks performance · **Medium*
 
 ### Fallback video
 
-✏️ link (recorded from the v1.0.1 standalone build)
+[Whispers In The Pines – Gameplay Demo (v1.0.1)](https://youtu.be/fxtb8Uf8bu8) (YouTube, unlisted). Recorded from the v1.0.1 standalone build on the declared hardware; follows the same order as the live demo plan.
 
 ### Repository cleanup
 
 - New `README.md`: run steps, controls, build steps, tested hardware, team roles, credits.
 - Phase 2 report moved to `docs/phase2/checkpoint_report.md`.
 - Build settings committed: scene list, product name, version 1.0.1, bundle id, app icon, Mac Retina off.
-- Final work merged through PR #8 (`release/build-v1.0` → `main`) and PR #9 (`release/v1.0.1` → `main`).
+- Final work merged through PR #8 (`release/build-v1.0` → `main`) and PR #9 (`release/v1.0.1` → `main`); this report and the README update through PR #10.
 - Release `v1.0.0` (first release candidate) and `v1.0.1` (final: Retina fix for smooth framerate, car collider, terrain optimization, app icon) published with the macOS build attached.
-- Build output and debug symbols (`*_DoNotShip`) are kept out of the repository.
+- Build output and debug symbols (`*_DoNotShip`) are kept out of the repository; tracked `.DS_Store` files were removed and added to `.gitignore`.
 
 ---
 
-## 7. Team Postmortem ✏️ (review together and adjust)
+## 7. Team Postmortem
 
 ### What worked
 
@@ -279,7 +288,7 @@ Severity: **High** = blocks progress, crashes or breaks performance · **Medium*
 | Audio systems | Mixer groups, event SFX, state-driven music, 3D phone cue, 2D narration |
 | UI/UX | Unified `HudStyle`, context-only prompts, journal, pause / settings / controls menus, intro skip |
 | Performance & debugging | Profiler results (Section 4), bug log (Section 5) |
-| Production practice | Feature branches with PRs #8 and #9, release tags `v1.0.0` and `v1.0.1`, README; tasks tracked in a shared team task sheet (task IDs, owner, status) ✏️ link |
+| Production practice | Feature branches with PRs #8, #9 and #10, release tags `v1.0.0` and `v1.0.1`, README; tasks and bugs tracked in a shared team sheet with task IDs, owner, priority and status ([task plan and bug log](https://docs.google.com/spreadsheets/d/1782D5VOi_chcTGFv9IJjTQpZva2vmStMIEdl4A_yPho/edit?usp=sharing)) |
 
 ---
 

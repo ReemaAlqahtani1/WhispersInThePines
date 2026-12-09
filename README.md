@@ -97,6 +97,8 @@ The first build compiles every shader variant and can take 30–60 minutes. Late
 
 - Phase 2 checkpoint report: [`docs/phase2/checkpoint_report.md`](docs/phase2/checkpoint_report.md)
 - Phase 3 final report: [`docs/phase3/final_report.md`](docs/phase3/final_report.md)
+- Task plan and bug log: [Google Sheet](https://docs.google.com/spreadsheets/d/1782D5VOi_chcTGFv9IJjTQpZva2vmStMIEdl4A_yPho/edit?usp=sharing)
+- Phase 3 gameplay demo (v1.0.1): [YouTube](https://youtu.be/fxtb8Uf8bu8)
 - Phase 2 demo video: [Google Drive](https://drive.google.com/file/d/10oXsxAtxk_pwFozZPaBWdjMeN0K8ez_T/view?usp=sharing)
 
 ---
